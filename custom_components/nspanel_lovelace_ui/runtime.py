@@ -13,12 +13,13 @@ from typing import Any
 
 from homeassistant.components import mqtt
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 
 from .backend.wifi import redact
 from .backend.libs import home_assistant as bridge
-from .const import ESPHOME_EVENT, SIGNAL_GESTURE, SIGNAL_PANEL_STATE
+from .const import BERRY_DRIVER_VERSION, DOMAIN, ESPHOME_EVENT, SIGNAL_GESTURE, SIGNAL_PANEL_STATE, TASMOTA_TESTED
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -81,6 +82,12 @@ def card_info(card: Any) -> dict[str, Any]:
 def panel_text(text: Any) -> str:
     """Text for a CustomSend field: '~' separates fields, so it may not appear in it."""
     return str(text).replace("~", "-").replace("\r\n", "\n").replace("\n", "\r\n")
+
+
+def tasmota_version(text: Any) -> tuple[int, int] | None:
+    """(major, minor) of a Tasmota version such as "16.0.0(release-nspanel)" or "15.4.0.1(tasmota32)"."""
+    match = re.match(r"\s*(\d+)\.(\d+)", text) if isinstance(text, str) else None
+    return (int(match.group(1)), int(match.group(2))) if match else None
 
 
 class PanelWorker:
@@ -160,6 +167,9 @@ class NSPanelRuntime:
         self.panel_flash: dict[str, dict[str, Any]] = {}
         # Card the panel shows (card_info), set on every page switch: name -> info.
         self.panel_page: dict[str, dict[str, Any]] = {}
+        # Tasmota panels: firmware ("16.0.0(release-nspanel)") and Berry driver version: name -> info.
+        self.panel_tasmota: dict[str, dict[str, Any]] = {}
+        self._stat_topics: dict[str, PanelWorker] = {}
         # Screensaver notifications with a timeout: name -> cancel callback.
         self._notify_timers: dict[str, Callable[[], None]] = {}
         # Local firmware package and how panels reach it (set by __init__ before async_start).
@@ -187,6 +197,12 @@ class NSPanelRuntime:
         else:
             for topic in self.workers:
                 self._unsubs.append(await mqtt.async_subscribe(hass, topic, self._on_mqtt_message, qos=0))
+            # Command results (Status 2, GetDriverVersion) arrive on stat/<topic>/... (default FullTopic).
+            for worker in self.workers.values():
+                if prefix := self._stat_prefix(worker):
+                    for topic in (f"{prefix}/RESULT", f"{prefix}/STATUS2"):
+                        self._stat_topics[topic] = worker
+                        self._unsubs.append(await mqtt.async_subscribe(hass, topic, self._on_stat_message, qos=0))
             self._unsubs.append(mqtt.async_subscribe_connection_status(hass, self._on_mqtt_connection))
 
         self._unsubs.append(async_track_time_change(hass, self._on_minute, second=0))
@@ -197,6 +213,7 @@ class NSPanelRuntime:
             worker.start()
             # The add-on asked for a redraw after subscribing; the panel ignores it until a page is set.
             worker.inbox.put(("MQTT:", "event,renderCurrentPage"))
+            self._ask_versions(worker)
 
     async def async_stop(self) -> None:
         while self._unsubs:
@@ -252,6 +269,8 @@ class NSPanelRuntime:
             worker.inbox.put(("MQTT:", data["CustomRecv"]))
         elif isinstance(data, dict) and isinstance(data.get("Flashing"), dict):
             self._observe_flashing(worker, data["Flashing"])
+        elif isinstance(data, dict):
+            self._observe_versions(worker, data)
 
     @callback
     def _on_esphome_event(self, event: Event) -> None:
@@ -283,6 +302,7 @@ class NSPanelRuntime:
             except ValueError:
                 return
             state = {"version": version, "model": fields[3]}
+            self._ask_versions(worker)  # the panel restarted (maybe after a Tasmota or driver update)
             if self.panel_state.get(worker.name) != state:
                 self.panel_state[worker.name] = state
                 async_dispatcher_send(self.hass, SIGNAL_PANEL_STATE, worker.name)
@@ -291,6 +311,75 @@ class NSPanelRuntime:
     def _on_mqtt_connection(self, connected: bool) -> None:
         if connected:
             self._broadcast(("MQTT:", "event,renderCurrentPage"))
+            for worker in self.workers.values():
+                self._ask_versions(worker)
+
+    # --- Tasmota and Berry driver versions (diagnostics, repairs) -------------------------
+
+    @staticmethod
+    def _stat_prefix(worker: PanelWorker) -> str | None:
+        """stat/<topic> for cmnd/<topic>/CustomSend (Tasmota's default FullTopic %prefix%/%topic%/)."""
+        parts = worker.settings["panelSendTopic"].split("/")
+        if len(parts) >= 3 and parts[0] == "cmnd" and parts[-1] == "CustomSend":
+            return "/".join(["stat", *parts[1:-1]])
+        return None
+
+    @callback
+    def _ask_versions(self, worker: PanelWorker) -> None:
+        if self.use_ha_api or self._stat_prefix(worker) is None:
+            return
+        self._outbox.put_nowait((self._command_topic(worker, "Status"), "2"))
+        self._outbox.put_nowait((self._command_topic(worker, "GetDriverVersion"), ""))
+
+    @callback
+    def _on_stat_message(self, msg: mqtt.ReceiveMessage) -> None:
+        worker = self._stat_topics.get(msg.topic)
+        payload = msg.payload.decode("utf-8", "replace") if isinstance(msg.payload, bytes) else msg.payload
+        try:
+            data = json.loads(payload)
+        except (TypeError, ValueError):
+            return
+        if worker is not None and isinstance(data, dict):
+            self._observe_versions(worker, data)
+
+    @callback
+    def _observe_versions(self, worker: PanelWorker, data: dict[str, Any]) -> None:
+        info = dict(self.panel_tasmota.get(worker.name, {}))
+        if "nlui_driver_version" in data:
+            try:
+                info["driver"] = int(str(data["nlui_driver_version"]).strip())
+            except ValueError:
+                return
+        elif isinstance(data.get("StatusFWR"), dict) and isinstance(data["StatusFWR"].get("Version"), str):
+            info["tasmota"] = data["StatusFWR"]["Version"]
+            if isinstance(data["StatusFWR"].get("Core"), str):
+                info["core"] = data["StatusFWR"]["Core"]
+        else:
+            return
+        if info != self.panel_tasmota.get(worker.name):
+            self.panel_tasmota[worker.name] = info
+            self._version_issues(worker.name, info)
+            async_dispatcher_send(self.hass, SIGNAL_PANEL_STATE, worker.name)
+
+    @callback
+    def _version_issues(self, name: str, info: dict[str, Any]) -> None:
+        driver = info.get("driver")
+        if driver is not None and driver < BERRY_DRIVER_VERSION:
+            ir.async_create_issue(
+                self.hass, DOMAIN, f"berry_driver_outdated_{name}", is_fixable=False,
+                severity=ir.IssueSeverity.WARNING, translation_key="berry_driver_outdated",
+                translation_placeholders={"panel": name, "version": str(driver), "current": str(BERRY_DRIVER_VERSION)})
+        elif driver is not None:
+            ir.async_delete_issue(self.hass, DOMAIN, f"berry_driver_outdated_{name}")
+        version = tasmota_version(info.get("tasmota"))
+        if version is not None and version < TASMOTA_TESTED:
+            ir.async_create_issue(
+                self.hass, DOMAIN, f"tasmota_old_{name}", is_fixable=False,
+                severity=ir.IssueSeverity.WARNING, translation_key="tasmota_old",
+                translation_placeholders={"panel": name, "version": str(info["tasmota"]),
+                                          "tested": ".".join(map(str, TASMOTA_TESTED))})
+        elif version is not None:
+            ir.async_delete_issue(self.hass, DOMAIN, f"tasmota_old_{name}")
 
     @callback
     def _on_minute(self, now: datetime) -> None:

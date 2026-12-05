@@ -20,6 +20,9 @@ ESPHome z `use_ha_api: true`. Panelu ani firmware nie trzeba zmieniać.
 ## Wymagania
 
 - Home Assistant **2026.10 lub nowszy** (sprawdzone z 2026.12.0: testy przez `pytest-homeassistant` 2026.12.0, edytor w Home Assistant 2026.12.0).
+- Tasmota **15.4 lub nowsza** (build `tasmota32-nspanel.bin` albo `tasmota32.bin`; 15.4.0.1 sprawdzona na
+  panelu, 16.0.0 na podstawie changeloga) ze sterownikiem Berry z tego wydania – patrz
+  [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md#5-aktualizacje-tasmoty).
 - Firmware Tasmota: skonfigurowana [integracja MQTT](https://www.home-assistant.io/integrations/mqtt/) (ten sam broker
   co panele). Firmware ESPHome: integracja ESPHome z komponentem NSPanel.
 - Panelem może sterować tylko jeden backend: **zatrzymaj aplikację AppDaemon i dodatek/aplikację**, zanim włączysz integrację.
@@ -221,6 +224,7 @@ docker run --rm -v "$PWD:/work" nspanel-ha-tests
 
 Testy korzystają z `pytest-homeassistant` (pakiet testowy samego Home Assistant, wersja zgodna z Home Assistant; Python 3.14). Home Assistant nie działa na Windows, więc
 uruchamiaj je w Dockerze (albo w WSL / Linux / macOS z venv Pythona 3.14: `pip install -r requirements_test.txt && pytest`).
+Sterownik Berry dla Tasmoty ma własne testy w interpreterze Berry z Tasmoty: patrz [tests_berry/README.md](tests_berry/README.md).
 
 ### Opcje wygaszacza (firmware 55)
 
@@ -241,6 +245,20 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.10
+- **Tasmota:** integracja odczytuje wersję Tasmoty (`Status 2`) i sterownika Berry (`GetDriverVersion`):
+  widać je w diagnostyce, a zgłoszenie w Naprawach pojawia się przy przestarzałym sterowniku albo
+  Tasmocie starszej niż 15.4. Tasmota 16.0.0 sprawdzona na podstawie changeloga; procedura testu w
+  HMI/FIRMWARE.pl.md.
+- Sterownik Berry 11:
+  - kilka zdarzeń wysłanych przez ekran w ciągu 100 ms trafia do Home Assistant w kolejności wysłania
+    (były odwrócone);
+  - wpis „Flashing complete” w logu pokazuje czas (przekazywał go jako poziom logu);
+  - test pilnuje, żeby `.tapp` zawierał aktualny `autoexec.be`.
+- **Testy sterownika Berry** w interpreterze Berry samej Tasmoty (16.0.0 i 15.4.0), z symulacją ekranu,
+  serwera HTTP i Tasmoty: protokół, wgrywanie ze wznowieniem i błędami, aktualizacja sterownika
+  (`tests_berry/`, CI).
 
 ### 5.2.9
 - **Home Assistant 2026.12:** sprawdzone z 2026.12.0. Testy przeszły na pakiet testowy samego Home

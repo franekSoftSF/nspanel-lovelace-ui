@@ -17,6 +17,14 @@ jobs:
       - run: pip install -r requirements_test.txt
       - run: python -m pytest -q
 
+  berry:
+    # The Tasmota Berry driver in Tasmota's own Berry interpreter (tests_berry/README.md).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build -t nspanel-berry -f tests_berry/Dockerfile tests_berry
+      - run: docker run --rm -v "$PWD:/repo" nspanel-berry
+
   hassfest:
     runs-on: ubuntu-latest
     steps:
