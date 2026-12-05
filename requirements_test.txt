@@ -1,4 +1,6 @@
-# Integration tests (Python 3.14). Pinned plugin = matching Home Assistant release.
-pytest-homeassistant-custom-component==0.13.375
+# Integration tests (Python 3.14): pytest-homeassistant = test package of the matching Home Assistant release.
+pytest-homeassistant==2026.12.0
+# The MQTT config flow imports hassio (aiohasupervisor is an optional extra of pytest-homeassistant).
+aiohasupervisor==0.11.0
 babel>=2.14.0
 segno>=1.6.0

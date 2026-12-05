@@ -1588,7 +1588,7 @@ class NSPanelCardEditor extends HTMLElement {
 }
 
 const STYLE = `
-:host { display: block; container-type: inline-size; min-height: 100%; background: var(--primary-background-color); color: var(--primary-text-color);
+:host { display: block; container-type: inline-size; min-height: 100%; background: var(--ha-panel-background, var(--primary-background-color)); color: var(--primary-text-color);
   font-family: var(--ha-font-family-body, Roboto, sans-serif); --gap: 16px; --radius: var(--ha-card-border-radius, 12px); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

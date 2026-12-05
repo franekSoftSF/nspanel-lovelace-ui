@@ -42,7 +42,7 @@ own **display firmware 55** with Material Design Icons 7 and colour weather pict
   page, buzzer), sleep and wake actions for automations (e.g. screen off when the alarm is armed), the current page and a card selector – see [INTEGRATION.md](INTEGRATION.md).
 - **Fixes for issues of the original project** (table below) and for problems found while migrating a
   real panel.
-- Tests with `pytest-homeassistant-custom-component` (200 tests), documentation in English and Polish.
+- Tests with `pytest-homeassistant` (208 tests, Home Assistant 2026.12), documentation in English and Polish.
 
 ## Display firmware: EU model only
 
@@ -66,6 +66,11 @@ The display firmware 55 of this fork is built **only for the EU model** (NX4832F
 | [#995](https://github.com/joBr99/nspanel-lovelace-ui/issues/995) | Flash progress and errors in Home Assistant (Berry driver 10) | 5.2.0 |
 | [#1026](https://github.com/joBr99/nspanel-lovelace-ui/issues/1026) | Status icons redrawn after a colour change (EU firmware 55) | 5.2.0 |
 | [#1485](https://github.com/joBr99/nspanel-lovelace-ui/issues/1485) | Time with AM/PM no longer runs under AM/PM (EU firmware 55) | 5.2.0 |
+| [#1477](https://github.com/joBr99/nspanel-lovelace-ui/issues/1477), [#1318](https://github.com/joBr99/nspanel-lovelace-ui/issues/1318) | Templates moved from AppDaemon (`{{ }}` without `ha:`) work | 5.2.9 |
+| [#1463](https://github.com/joBr99/nspanel-lovelace-ui/issues/1463), [#1415](https://github.com/joBr99/nspanel-lovelace-ui/issues/1415) | An icon template that returns `mdi:…` shows the icon, not the text | 5.2.9 |
+| [#1289](https://github.com/joBr99/nspanel-lovelace-ui/issues/1289) | media_player rows on entities and grid cards can be pressed (play/pause) | 5.2.9 |
+| [#699](https://github.com/joBr99/nspanel-lovelace-ui/issues/699), [#977](https://github.com/joBr99/nspanel-lovelace-ui/issues/977), [#943](https://github.com/joBr99/nspanel-lovelace-ui/issues/943), [#1490](https://github.com/joBr99/nspanel-lovelace-ui/issues/1490) | Screensaver notification timeout, `hideDetails` on cardThermo, screensaver swipes as an event entity, `defaultCard` template | 5.2.9 |
+| [#688](https://github.com/joBr99/nspanel-lovelace-ui/issues/688) | Other domains (input_datetime, counter, …) show their state instead of "unsupported" | 5.2.9 |
 
 Prepared for the US firmware only (not built): [#1456](https://github.com/joBr99/nspanel-lovelace-ui/issues/1456),
 [#1475](https://github.com/joBr99/nspanel-lovelace-ui/issues/1475). Full list of changes: [INTEGRATION.md](INTEGRATION.md#changelog).

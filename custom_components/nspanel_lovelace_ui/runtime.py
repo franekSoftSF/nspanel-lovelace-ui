@@ -14,11 +14,11 @@ from typing import Any
 from homeassistant.components import mqtt
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 
 from .backend.wifi import redact
 from .backend.libs import home_assistant as bridge
-from .const import ESPHOME_EVENT, SIGNAL_PANEL_STATE
+from .const import ESPHOME_EVENT, SIGNAL_GESTURE, SIGNAL_PANEL_STATE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,7 +87,8 @@ class PanelWorker:
     """One thread per panel, like the add-on: the panel code is synchronous."""
 
     def __init__(self, name: str, settings: dict[str, Any], out: OutQueue, use_ha_api: bool,
-                 on_page: Callable[[str, dict[str, Any]], None] | None = None) -> None:
+                 on_page: Callable[[str, dict[str, Any]], None] | None = None,
+                 on_gesture: Callable[[str, str], None] | None = None) -> None:
         self.name = name
         self.settings = settings
         self.recv_topic = settings["panelRecvTopic"]
@@ -96,6 +97,7 @@ class PanelWorker:
         self._out = out
         self._use_ha_api = use_ha_api
         self._on_page = on_page
+        self._on_gesture = on_gesture
         self._thread = threading.Thread(target=self._run, name=f"nspanel-{name}", daemon=True)
 
     def start(self) -> None:
@@ -117,6 +119,8 @@ class PanelWorker:
             return
         if self._on_page is not None:
             self.panel.on_page_change = lambda card: self._on_page(self.name, card_info(card))
+        if self._on_gesture is not None:
+            self.panel.on_gesture = lambda gesture: self._on_gesture(self.name, gesture)
         while True:
             msg = self.inbox.get()
             if msg is _STOP:
@@ -156,6 +160,8 @@ class NSPanelRuntime:
         self.panel_flash: dict[str, dict[str, Any]] = {}
         # Card the panel shows (card_info), set on every page switch: name -> info.
         self.panel_page: dict[str, dict[str, Any]] = {}
+        # Screensaver notifications with a timeout: name -> cancel callback.
+        self._notify_timers: dict[str, Callable[[], None]] = {}
         # Local firmware package and how panels reach it (set by __init__ before async_start).
         self.firmware: Any = None
         self.firmware_base_url: str | None = None
@@ -172,7 +178,8 @@ class NSPanelRuntime:
         out = OutQueue(hass, self._outbox)
         for name, panel in panel_settings(self.settings, hass.config.time_zone).items():
             self.workers[panel["panelRecvTopic"]] = PanelWorker(name, panel, out, self.use_ha_api,
-                                                               on_page=self._on_page_threadsafe)
+                                                               on_page=self._on_page_threadsafe,
+                                                               on_gesture=self._on_gesture_threadsafe)
         self._sender = hass.async_create_background_task(self._async_send_loop(), "nspanel_lovelace_ui sender")
 
         if self.use_ha_api:
@@ -194,6 +201,8 @@ class NSPanelRuntime:
     async def async_stop(self) -> None:
         while self._unsubs:
             self._unsubs.pop()()
+        while self._notify_timers:
+            self._notify_timers.popitem()[1]()
         for worker in self.workers.values():
             worker.stop()
         await self.hass.async_add_executor_job(self._join_workers)
@@ -332,6 +341,10 @@ class NSPanelRuntime:
 
     # --- page, navigation and notifications (entities and actions) ----------------------
 
+    def _on_gesture_threadsafe(self, name: str, gesture: str) -> None:
+        """Called from a worker thread: a swipe on the screensaver (event entity)."""
+        self.hass.loop.call_soon_threadsafe(async_dispatcher_send, self.hass, SIGNAL_GESTURE, name, gesture)
+
     def _on_page_threadsafe(self, name: str, info: dict[str, Any]) -> None:
         """Called from a worker thread after a page switch."""
         self.hass.loop.call_soon_threadsafe(self._async_on_page, name, info)
@@ -365,12 +378,21 @@ class NSPanelRuntime:
         title, message = panel_text(title), panel_text(message)
         if mode == "screensaver" or (mode == "auto" and self.on_screensaver(name)):
             self._outbox.put_nowait((worker.settings["panelSendTopic"], f"notify~{title}~{message}"))
+            self._cancel_notify_timer(name)
+            if timeout:  # the screensaver text disappears after timeout seconds (#699)
+                self._notify_timers[name] = async_call_later(
+                    self.hass, timeout, callback(lambda _now: self.async_clear_notification(name)))  # in the loop
         else:
             worker.inbox.put(("NOTIFY:", (title, message, timeout)))
+
+    def _cancel_notify_timer(self, name: str) -> None:
+        if cancel := self._notify_timers.pop(name, None):
+            cancel()
 
     @callback
     def async_clear_notification(self, name: str) -> None:
         """Close a screensaver notification (the display asks for the screensaver again)."""
+        self._cancel_notify_timer(name)
         self._outbox.put_nowait((self.worker_by_name(name).settings["panelSendTopic"], "notify~~"))
 
     @callback

@@ -10,7 +10,7 @@ from . import libs  # noqa: F401
 from .libs import home_assistant as _home_assistant  # noqa: F401
 from .libs import panel_cmd as _panel_cmd  # noqa: F401
 import babel.dates
-from .ha_cards import Screensaver, card_factory, detail_open
+from .ha_cards import Screensaver, card_factory, detail_open, template_of
 from . import ha_control
 from .firmware import FirmwareUpdater
 
@@ -37,7 +37,10 @@ class LovelaceUIPanel:
         self._requesting_pages = set()
         # Integration: called with the new card after every page switch (current card sensor).
         self.on_page_change = None
+        # Integration: called with "swipeUp" / "swipeDown" / "swipeLeft" / "swipeRight" (event entity).
+        self.on_gesture = None
         self._last_dim_command = None
+        self._last_timeout = None
         # Integration: screensaver brightness set by the sleep_screen action, until a touch or wake_screen.
         self.forced_sleep = None
         self._active_detail = None
@@ -101,19 +104,21 @@ class LovelaceUIPanel:
             libs.home_assistant.cache_template(self.settings.get("sleepBrightness"))
         if isinstance(self.settings.get("screenBrightness",""), str) and self.settings.get("screenBrightness", "").startswith("ha:"):
             libs.home_assistant.cache_template(self.settings.get("screenBrightness"))
+        if template_of(self.settings.get("defaultCard")):
+            libs.home_assistant.cache_template(template_of(self.settings.get("defaultCard")))
         # Subscribe now so the first time/date message already carries the text.
         for key in ("timeAdditionalTemplate", "dateAdditionalTemplate", "timeTemplate"):
             self.additional_text(key)
         for c in self.cards.values():
             if hasattr(c, "qrcode"):
-                if c.qrcode.startswith("ha:"):
-                    libs.home_assistant.cache_template(c.qrcode)
+                if template_of(c.qrcode):
+                    libs.home_assistant.cache_template(template_of(c.qrcode))
             for e in c.entities:
                 e.prerender()
         for c in self.hidden_cards.values():
             if hasattr(c, "qrcode"):
-                if c.qrcode.startswith("ha:"):
-                    libs.home_assistant.cache_template(c.qrcode)
+                if template_of(c.qrcode):
+                    libs.home_assistant.cache_template(template_of(c.qrcode))
             for e in c.entities:
                 e.prerender()
         self.screensaver = Screensaver(self.settings["locale"], self.settings["screensaver"], self)
@@ -234,6 +239,7 @@ class LovelaceUIPanel:
             self.screensaver.invalidate()
         if switchPages:
             self.current_card._layout = None  # the page starts clean (HACard.send_update)
+            self._send_sleep_timeout()
             libs.panel_cmd.page_type(self.msg_out_queue, self.sendTopic, self.current_card.type)
             if self.on_page_change:
                 self.on_page_change(self.current_card)
@@ -253,6 +259,16 @@ class LovelaceUIPanel:
         libs.panel_cmd.entityUpdateDetail(
             self.msg_out_queue, self.sendTopic,
             f"{NOTIFY_ID}~{title}~65535~~~~~{message}~65535~{int(timeout)}")
+
+    def _send_sleep_timeout(self, force=False):
+        """sleepTimeout of the card on the screen (cards may override the panel's), sent when it changes."""
+        card = self.current_card
+        timeout = self.settings.get("sleepTimeout", 20)
+        if card is not None and card is not self.screensaver and card.config.get("sleepTimeout"):
+            timeout = card.config.get("sleepTimeout")
+        if force or timeout != self._last_timeout:
+            libs.panel_cmd.timeout(self.msg_out_queue, self.sendTopic, timeout)
+            self._last_timeout = timeout
 
     def sleep_screen(self, brightness=0):
         """Integration action: show the screensaver at this brightness (0 = dark) until woken.
@@ -315,6 +331,12 @@ class LovelaceUIPanel:
 
     def get_default_card(self):
         defaultCard = self.settings.get("defaultCard")
+        if template_of(defaultCard):
+            # A template (e.g. by time of day, upstream #1490) gives navigate.<key> or just <key>.
+            resolved = libs.home_assistant.get_template(template_of(defaultCard))
+            defaultCard = "" if resolved is None else str(resolved).strip()
+            if defaultCard and "." not in defaultCard:
+                defaultCard = f"navigate.{defaultCard}"
         if defaultCard and "." in defaultCard:
             card = self.searchCard(defaultCard.split(".")[1])
             if card:
@@ -356,11 +378,7 @@ class LovelaceUIPanel:
                     self.current_card = self.screensaver
                 self.render_current_page(switchPages=True)
 
-                # send sleepTimeout
-                sleepTimeout = self.settings.get("sleepTimeout", 20)
-                if self.current_card.config.get("sleepTimeout"):
-                    sleepTimeout = self.current_card.config.get("sleepTimeout")
-                libs.panel_cmd.timeout(self.msg_out_queue, self.sendTopic, sleepTimeout)
+                self._send_sleep_timeout(force=True)
                 self.dimmode()
 
             if msg[1] == "sleepReached":
@@ -377,6 +395,11 @@ class LovelaceUIPanel:
                 if entity_id == "":
                     return
                 btype = msg[3]
+                if entity_id.startswith("screensaver") and btype.startswith("swipe"):
+                    # Swipes on the screensaver (firmware 55); automations use the event entity (#943).
+                    if self.on_gesture is not None:
+                        self.on_gesture(btype)
+                    return
                 value = msg[4] if len(msg) > 4 else None
                 entity_config = {}
                 action_context = {

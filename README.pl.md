@@ -43,7 +43,7 @@ Material Design Icons 7 i kolorowymi obrazkami pogody.
   buzzer), akcje usypiania i budzenia ekranu do automatyzacji (np. ekran gaśnie po uzbrojeniu alarmu), aktualna strona i wybór karty – patrz [INTEGRATION.pl.md](INTEGRATION.pl.md).
 - **Poprawki zgłoszeń z oryginalnego projektu** (tabela niżej) i problemów znalezionych przy migracji
   prawdziwego panelu.
-- Testy z `pytest-homeassistant-custom-component` (200 testów), dokumentacja po angielsku i po polsku.
+- Testy z `pytest-homeassistant` (208 testów, Home Assistant 2026.12), dokumentacja po angielsku i po polsku.
 
 ## Firmware ekranu: tylko model EU
 
@@ -67,6 +67,11 @@ Firmware ekranu 55 z tego forka jest zbudowane **tylko dla modelu EU** (NX4832F0
 | [#995](https://github.com/joBr99/nspanel-lovelace-ui/issues/995) | Postęp i błędy wgrywania firmware w Home Assistant (sterownik Berry 10) | 5.2.0 |
 | [#1026](https://github.com/joBr99/nspanel-lovelace-ui/issues/1026) | Ikony statusu odświeżane po zmianie koloru (firmware EU 55) | 5.2.0 |
 | [#1485](https://github.com/joBr99/nspanel-lovelace-ui/issues/1485) | Godzina z AM/PM nie wchodzi pod napis AM/PM (firmware EU 55) | 5.2.0 |
+| [#1477](https://github.com/joBr99/nspanel-lovelace-ui/issues/1477), [#1318](https://github.com/joBr99/nspanel-lovelace-ui/issues/1318) | Szablony przeniesione z AppDaemon (`{{ }}` bez `ha:`) działają | 5.2.9 |
+| [#1463](https://github.com/joBr99/nspanel-lovelace-ui/issues/1463), [#1415](https://github.com/joBr99/nspanel-lovelace-ui/issues/1415) | Szablon ikony zwracający `mdi:…` pokazuje ikonę, nie tekst | 5.2.9 |
+| [#1289](https://github.com/joBr99/nspanel-lovelace-ui/issues/1289) | Wiersze media_player na kartach encji i siatki można nacisnąć (odtwarzaj/pauza) | 5.2.9 |
+| [#699](https://github.com/joBr99/nspanel-lovelace-ui/issues/699), [#977](https://github.com/joBr99/nspanel-lovelace-ui/issues/977), [#943](https://github.com/joBr99/nspanel-lovelace-ui/issues/943), [#1490](https://github.com/joBr99/nspanel-lovelace-ui/issues/1490) | Czas powiadomienia na wygaszaczu, `hideDetails` w cardThermo, gesty na wygaszaczu jako encja zdarzeń, `defaultCard` jako szablon | 5.2.9 |
+| [#688](https://github.com/joBr99/nspanel-lovelace-ui/issues/688) | Inne domeny (input_datetime, counter, …) pokazują stan zamiast „unsupported” | 5.2.9 |
 
 Przygotowane tylko dla firmware US (niezbudowane): [#1456](https://github.com/joBr99/nspanel-lovelace-ui/issues/1456),
 [#1475](https://github.com/joBr99/nspanel-lovelace-ui/issues/1475). Pełna lista zmian: [INTEGRATION.pl.md](INTEGRATION.pl.md#historia-zmian).

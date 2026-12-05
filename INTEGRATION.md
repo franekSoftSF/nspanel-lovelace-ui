@@ -19,7 +19,7 @@ The panel protocol (Tasmota Berry driver `CustomSend`/`CustomRecv` over MQTT, or
 
 ## Requirements
 
-- Home Assistant **2026.10 or newer** (tested against 2026.10.4 with `pytest-homeassistant-custom-component`; written for 2026.11).
+- Home Assistant **2026.10 or newer** (tested with 2026.12.0: the tests use `pytest-homeassistant` 2026.12.0, the editor was checked in Home Assistant 2026.12.0).
 - Tasmota firmware: the [MQTT integration](https://www.home-assistant.io/integrations/mqtt/) must be set up
   (same broker as the panels). ESPHome firmware: the ESPHome integration with the NSPanel component.
 - Only one backend may control a panel: **stop the AppDaemon app and the add-on/app** before you enable the integration.
@@ -168,6 +168,7 @@ Each panel is a device with these entities:
 | **Notification** (`notify`) | `notify.send_message`: on the screensaver the text replaces the weather until a touch; on a card it opens a notification page |
 | **Wake up screen** (`button`) | like a touch on the screensaver |
 | **Screen awake** (`switch`) | on: a card is shown; off: the screensaver. Turning it off switches the screen off (brightness 0) until a touch |
+| **Screensaver gesture** (`event`) | swipes on the screensaver: `swipe_up`, `swipe_down`, `swipe_left`, `swipe_right` (trigger: the entity's event type); the screen stays asleep |
 | **Page** (`sensor`) | `screensaver` or the title of the card on the screen (attributes `card_type`, `card_key`) |
 | **Card** (`select`) | shows a card, e.g. a camera card when the doorbell rings; the back button returns to the previous card |
 | **Display firmware** (`update`) | display firmware update with progress |
@@ -181,7 +182,7 @@ data:
   title: Washing
   message: The washing machine has finished
   mode: popup             # auto | screensaver | popup | clear (closes the screensaver notification)
-  timeout: 60             # notification page only, seconds; 0 = until closed
+  timeout: 60             # seconds until it closes (page and screensaver text); 0 = until closed
   buzzer: true            # Tasmota: Buzzer 2,2,2
 ```
 
@@ -220,7 +221,7 @@ docker build -t nspanel-ha-tests -f tests_ha/Dockerfile .
 docker run --rm -v "$PWD:/work" nspanel-ha-tests
 ```
 
-Tests use `pytest-homeassistant-custom-component` (Python 3.14). Home Assistant does not run on Windows, so use
+Tests use `pytest-homeassistant` (Home Assistant's own test package, the version matches Home Assistant; Python 3.14). Home Assistant does not run on Windows, so use
 Docker (or WSL / Linux / macOS with a Python 3.14 venv: `pip install -r requirements_test.txt && pytest`).
 
 ### Screensaver options (firmware 55)
@@ -242,6 +243,24 @@ and flash it with the **Display firmware** update entity of each panel. Building
 MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HMI/FIRMWARE.md).
 
 ## Changelog
+
+### 5.2.9
+- **Home Assistant 2026.12:** tested with 2026.12.0. The tests moved to Home Assistant's own test
+  package `pytest-homeassistant` (`pytest-homeassistant-custom-component` is discontinued). The editor
+  uses the panel background of the theme (`--ha-panel-background`).
+- Fixes from upstream issues:
+  - templates moved from AppDaemon work without `ha:` (`name`, `icon`, `color`, `value`, `qrCode`
+    with `{{ }}` or `{% %}`; #1477, #1318);
+  - an icon template that returns `mdi:…` shows the icon (#1463, #1415);
+  - media_player rows on entities and grid cards can be pressed (play/pause; #1289);
+  - other domains show their state instead of "unsupported" (#688);
+  - a card's own `sleepTimeout` is sent when the card opens (it was used only after a restart);
+  - the thermostat row on entities cards follows `temp_unit` (it always showed °C).
+- Small features from upstream issues:
+  - `timeout` of `nspanel_lovelace_ui.notify` also closes the screensaver text (#699);
+  - `cardThermo` option `hideDetails` (#977);
+  - **Screensaver gesture** event entity: swipes on the screensaver for automations (#943);
+  - `defaultCard` can be a template (#1490).
 
 ### 5.2.8
 - **Every card and popup checked against the display code**, field by field (tests per view). Fixed:
@@ -339,6 +358,9 @@ Found while migrating a real panel (HMI 53 from 2023, AppDaemon from HACS) to fi
   a warning with the line number appears under Settings → Repairs (upstream #1480).
 - Only state changes of entities used in `panels.yaml` (plus `sun.sun`) wake the panels; templates still follow
   every entity they use (upstream #1465).
+- `defaultCard` can be a template that returns a card key (or `navigate.<key>`), e.g.
+  `defaultCard: "{{ 'night' if is_state('input_boolean.night', 'on') else 'home' }}"` (upstream #1490).
+- `cardThermo` with `hideDetails: true` has no details button (presets, swing, fan modes; upstream #977).
 - `navItem1` / `navItem2` with an `entity` replace the left / right navigation button on every card, including
   hidden cards – e.g. `navItem1: {entity: navigate.home}` instead of the up arrow (upstream #1470, AppDaemon behaviour).
 - Unloading the integration while a panel is starting no longer leaves its thread running for 5 seconds.

@@ -31,7 +31,7 @@ Talk to the user in Polish; code, comments and commits in English.
 ## Verification
 ```bash
 docker build -t nspanel-ha-tests -f tests_ha/Dockerfile .   # once / after requirements_test.txt changes
-docker run --rm -v "$PWD:/work" nspanel-ha-tests             # integration tests (pytest-homeassistant-custom-component)
+docker run --rm -v "$PWD:/work" nspanel-ha-tests             # integration tests (pytest-homeassistant, version = Home Assistant release)
 ```
 Not testable locally: real panel, Tasmota/ESPHome firmware, real MQTT broker, TFT flashing – say what was only
 checked statically.

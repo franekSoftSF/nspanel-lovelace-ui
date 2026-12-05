@@ -7,6 +7,11 @@
           "off": "mdi:power-sleep"
         }
       }
+    },
+    "event": {
+      "gesture": {
+        "default": "mdi:gesture-swipe"
+      }
     }
   },
   "services": {

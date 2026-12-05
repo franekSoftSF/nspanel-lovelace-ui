@@ -19,7 +19,7 @@ ESPHome z `use_ha_api: true`. Panelu ani firmware nie trzeba zmieniać.
 
 ## Wymagania
 
-- Home Assistant **2026.10 lub nowszy** (testy z 2026.10.4 przez `pytest-homeassistant-custom-component`; pisane pod 2026.11).
+- Home Assistant **2026.10 lub nowszy** (sprawdzone z 2026.12.0: testy przez `pytest-homeassistant` 2026.12.0, edytor w Home Assistant 2026.12.0).
 - Firmware Tasmota: skonfigurowana [integracja MQTT](https://www.home-assistant.io/integrations/mqtt/) (ten sam broker
   co panele). Firmware ESPHome: integracja ESPHome z komponentem NSPanel.
 - Panelem może sterować tylko jeden backend: **zatrzymaj aplikację AppDaemon i dodatek/aplikację**, zanim włączysz integrację.
@@ -166,6 +166,7 @@ Każdy panel to urządzenie z encjami:
 | **Powiadomienie** (`notify`) | `notify.send_message`: na wygaszaczu tekst zastępuje pogodę do dotknięcia; na karcie otwiera stronę powiadomienia |
 | **Obudź ekran** (`button`) | jak dotknięcie wygaszacza |
 | **Ekran wybudzony** (`switch`) | włączony: widać kartę; wyłączony: wygaszacz. Wyłączenie gasi ekran (jasność 0) do dotknięcia |
+| **Gest na wygaszaczu** (`event`) | przesunięcia palcem po wygaszaczu: `swipe_up`, `swipe_down`, `swipe_left`, `swipe_right` (wyzwalacz: typ zdarzenia encji); ekran się nie budzi |
 | **Strona** (`sensor`) | `screensaver` albo tytuł karty na ekranie (atrybuty `card_type`, `card_key`) |
 | **Karta** (`select`) | pokazuje kartę, np. kamerę po dzwonku; przycisk wstecz wraca do poprzedniej karty |
 | **Firmware ekranu** (`update`) | aktualizacja firmware ekranu z postępem |
@@ -179,7 +180,7 @@ data:
   title: Pranie
   message: Pralka skończyła
   mode: popup             # auto | screensaver | popup | clear (zamyka powiadomienie na wygaszaczu)
-  timeout: 60             # tylko strona powiadomienia, sekundy; 0 = do zamknięcia
+  timeout: 60             # po ilu sekundach znika (strona i tekst na wygaszaczu); 0 = do zamknięcia
   buzzer: true            # Tasmota: Buzzer 2,2,2
 ```
 
@@ -218,7 +219,7 @@ docker build -t nspanel-ha-tests -f tests_ha/Dockerfile .
 docker run --rm -v "$PWD:/work" nspanel-ha-tests
 ```
 
-Testy korzystają z `pytest-homeassistant-custom-component` (Python 3.14). Home Assistant nie działa na Windows, więc
+Testy korzystają z `pytest-homeassistant` (pakiet testowy samego Home Assistant, wersja zgodna z Home Assistant; Python 3.14). Home Assistant nie działa na Windows, więc
 uruchamiaj je w Dockerze (albo w WSL / Linux / macOS z venv Pythona 3.14: `pip install -r requirements_test.txt && pytest`).
 
 ### Opcje wygaszacza (firmware 55)
@@ -240,6 +241,24 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.9
+- **Home Assistant 2026.12:** sprawdzone z 2026.12.0. Testy przeszły na pakiet testowy samego Home
+  Assistant `pytest-homeassistant` (`pytest-homeassistant-custom-component` nie jest już rozwijany).
+  Edytor używa tła panelu z motywu (`--ha-panel-background`).
+- Poprawki ze zgłoszeń upstream:
+  - szablony przeniesione z AppDaemon działają bez `ha:` (`name`, `icon`, `color`, `value`, `qrCode`
+    z `{{ }}` albo `{% %}`; #1477, #1318);
+  - szablon ikony zwracający `mdi:…` pokazuje ikonę (#1463, #1415);
+  - wiersze media_player na kartach encji i siatki można nacisnąć (odtwarzaj/pauza; #1289);
+  - inne domeny pokazują stan zamiast „unsupported” (#688);
+  - własny `sleepTimeout` karty jest wysyłany przy jej otwarciu (działał tylko po restarcie);
+  - wiersz termostatu na karcie encji uwzględnia `temp_unit` (zawsze pokazywał °C).
+- Drobne funkcje ze zgłoszeń upstream:
+  - `timeout` akcji `nspanel_lovelace_ui.notify` zamyka też tekst na wygaszaczu (#699);
+  - opcja `hideDetails` karty `cardThermo` (#977);
+  - encja zdarzeń **Gest na wygaszaczu**: przesunięcia palcem po wygaszaczu do automatyzacji (#943);
+  - `defaultCard` może być szablonem (#1490).
 
 ### 5.2.8
 - **Każda karta i każde okno sprawdzone z kodem ekranu**, pole po polu (testy dla każdego widoku).
@@ -338,6 +357,9 @@ Poprawki z migracji prawdziwego panelu (HMI 53 z 2023, AppDaemon z HACS) na firm
   a ostrzeżenie z numerem linii pojawia się w Ustawienia → Naprawy (upstream #1480).
 - Panele są budzone tylko przez zmiany stanu encji użytych w `panels.yaml` (plus `sun.sun`). Szablony nadal śledzą
   wszystkie encje, których używają (upstream #1465).
+- `defaultCard` może być szablonem zwracającym klucz karty (albo `navigate.<klucz>`), np.
+  `defaultCard: "{{ 'noc' if is_state('input_boolean.noc', 'on') else 'dom' }}"` (upstream #1490).
+- `cardThermo` z `hideDetails: true` nie ma przycisku szczegółów (presety, kierunek, wentylator; upstream #977).
 - `navItem1` / `navItem2` z polem `entity` zastępują lewy / prawy przycisk nawigacji na każdej karcie, także ukrytej,
   np. `navItem1: {entity: navigate.home}` zamiast strzałki w górę (upstream #1470, zachowanie z AppDaemon).
 - Wyładowanie integracji w trakcie startu panelu nie zostawia już jego wątku na 5 sekund.

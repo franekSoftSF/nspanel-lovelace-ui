@@ -11,6 +11,7 @@ from . import weather
 from . import wifi as wifi_qr
 from . import charts
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+import re
 import logging
 import babel.dates
 from .libs.icon_mapping import get_icon_char
@@ -77,10 +78,10 @@ class HAEntity(panel_cards.Entity):
     def prerender(self):
         for field in ("color", "icon", "value", "name", "speed", "state_template"):
             template = self.config.get(field)
-            if isinstance(template, str) and template and (template.startswith("ha:") or
-                    field == "state_template" or
-                    (field == "speed" and ("{{" in template or "{%" in template))):
+            if field == "state_template" and isinstance(template, str) and template:
                 libs.home_assistant.cache_template(template, self.entity_id)
+            elif template_of(template):
+                libs.home_assistant.cache_template(template_of(template), self.entity_id)
 
     def render(self, cardType=""):
         self.weather_condition = None
@@ -97,12 +98,15 @@ class HAEntity(panel_cards.Entity):
         self.name_overwrite = self.config.get("name")
         for field in ("name", "icon", "color"):
             configured = self.config.get(field)
-            if isinstance(configured, str) and configured.startswith("ha:"):
-                resolved = libs.home_assistant.get_template(configured, self.entity_id)
+            if template_of(configured):
+                resolved = libs.home_assistant.get_template(template_of(configured), self.entity_id)
                 # Icon templates render literal text with optional <I>mdi:...</I> tags.
                 # Keep this marker at the renderer boundary, not in the shared cache.
                 if field == "icon" and resolved is not None:
-                    resolved = "ha:" + str(resolved)
+                    text = str(resolved).strip()
+                    # A template that returns an icon name ("mdi:lightbulb") is that icon (#1463, #1415);
+                    # anything else is text with optional <I>mdi:...</I> icons.
+                    resolved = text if _ICON_NAME.fullmatch(text) else "ha:" + str(resolved)
                 if field == "name" and resolved is not None:
                     resolved = str(resolved)
                 setattr(self, field + "_overwrite", resolved)
@@ -216,7 +220,8 @@ class HAEntity(panel_cards.Entity):
                     value = get_translation(
                         self.locale, "frontend.ui.card.vacuum.actions.return_to_base")
             case 'media_player':
-                entity_type_panel = "media_pl"
+                # cardMedia rows know "media_pl"; on entities and grid cards it is a button (#1289).
+                entity_type_panel = "button" if cardType in ("cardEntities", "cardGrid", "cardGrid2") else "media_pl"
                 value = self.state
             case 'sun':
                 value = get_translation(
@@ -225,8 +230,7 @@ class HAEntity(panel_cards.Entity):
                 value = get_translation(
                     self.locale, f"backend.component.person.state._.{self.state}")
             case 'climate':
-                # TODO: temp unit
-                temp_unit = "celsius"
+                temp_unit = self.panel.temp_unit if self.panel else "celsius"
                 state_value = get_translation(
                     self.locale, f"backend.component.climate.state._.{self.state}")
                 temperature = self.attributes.get("temperature", "")
@@ -333,10 +337,11 @@ class HAEntity(panel_cards.Entity):
                 else:
                     value += self.config.get("unit", "")
             case _:
-                name = "unsupported"
+                # Other domains (input_datetime, counter, date, valve, …): show the state (#688).
+                value = str(self.state)
 
-        if self.value_overwrite and self.value_overwrite.startswith("ha:"):
-            resolved = libs.home_assistant.get_template(self.value_overwrite, self.entity_id)
+        if template_of(self.value_overwrite):
+            resolved = libs.home_assistant.get_template(template_of(self.value_overwrite), self.entity_id)
             value = "" if resolved is None else resolved
 
 
@@ -478,6 +483,18 @@ class EntitiesCard(HACard):
         result = f"{self.title}~{self.gen_nav()}" + "".join(rendered)
         libs.panel_cmd.entityUpd(self.panel.msg_out_queue, self.panel.sendTopic, result)
 
+_ICON_NAME = re.compile(r"mdi:[a-z0-9-]+")
+
+
+def template_of(text):
+    """A template from the configuration: "ha:..." or, like AppDaemon, any text with {{ }} / {% %}
+    (configurations moved from AppDaemon have no "ha:" prefix, #1477, #1318). None if not a template."""
+    if not isinstance(text, str) or not text:
+        return None
+    if text.startswith("ha:"):
+        return text
+    return "ha:" + text if ("{{" in text or "{%" in text) else None
+
 WIFI_ROW_NAMES = {"en": ("Network", "Password"), "pl": ("Sieć", "Hasło"), "de": ("Netzwerk", "Passwort")}
 
 
@@ -526,8 +543,8 @@ class QRCard(HACard):
             rows = self._wifi_rows(ssid, password)
         else:
             qrcode = str(self.qrcode)
-            if qrcode.startswith("ha:"):
-                resolved = libs.home_assistant.get_template(qrcode, self.iid)
+            if template_of(qrcode):
+                resolved = libs.home_assistant.get_template(template_of(qrcode), self.iid)
                 qrcode = "" if resolved is None else str(resolved)
         if len(qrcode.encode("utf-8")) > wifi_qr.QR_MAX_BYTES:
             logging.warning("cardQR %r: the code has %d bytes, the panel keeps only %d - shorten it",
@@ -745,7 +762,7 @@ class ClimateCard(HACard):
         action_translation = get_translation(self.locale, "frontend.ui.card.climate.operation").replace(' ','\r\n')
 
         detailPage = "1"
-        if any(x in ["preset_modes", "swing_modes", "fan_modes"] for x in main_entity.attributes):
+        if not self.config.get("hideDetails") and any(x in ["preset_modes", "swing_modes", "fan_modes"] for x in main_entity.attributes):
             detailPage = "0"
 
         result = f"{self.title}~{self.gen_nav()}~iid.{main_entity.iid}~{current_temp} {temperature_unit}~{dest_temp}~{state_value}~{min_temp}~{max_temp}~{step_temp}{icon_res}~{currently_translation}~{state_translation}~{action_translation}~{temperature_unit_icon}~{dest_temp2}~{detailPage}"
