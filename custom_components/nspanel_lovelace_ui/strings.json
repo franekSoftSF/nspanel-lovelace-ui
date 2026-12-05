@@ -127,7 +127,7 @@
         },
         "timeout": {
           "name": "Timeout",
-          "description": "Notification page only: closes after this many seconds; 0 = until closed."
+          "description": "Seconds until the notification closes (notification page and screensaver text); 0 = until closed."
         },
         "buzzer": {
           "name": "Buzzer",
@@ -203,6 +203,21 @@
     "switch": {
       "screen": {
         "name": "Screen awake"
+      }
+    },
+    "event": {
+      "gesture": {
+        "name": "Screensaver gesture",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "swipe_up": "Swipe up",
+              "swipe_down": "Swipe down",
+              "swipe_left": "Swipe left",
+              "swipe_right": "Swipe right"
+            }
+          }
+        }
       }
     }
   },

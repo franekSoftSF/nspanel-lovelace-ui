@@ -127,7 +127,7 @@
         },
         "timeout": {
           "name": "Czas",
-          "description": "Tylko strona powiadomienia: zamyka się po tylu sekundach; 0 = do zamknięcia."
+          "description": "Po ilu sekundach powiadomienie znika (strona powiadomienia i tekst na wygaszaczu); 0 = do zamknięcia."
         },
         "buzzer": {
           "name": "Buzzer",
@@ -203,6 +203,21 @@
     "switch": {
       "screen": {
         "name": "Ekran wybudzony"
+      }
+    },
+    "event": {
+      "gesture": {
+        "name": "Gest na wygaszaczu",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "swipe_up": "Przesunięcie w górę",
+              "swipe_down": "Przesunięcie w dół",
+              "swipe_left": "Przesunięcie w lewo",
+              "swipe_right": "Przesunięcie w prawo"
+            }
+          }
+        }
       }
     }
   },

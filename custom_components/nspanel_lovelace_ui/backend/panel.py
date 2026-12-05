@@ -37,6 +37,8 @@ class LovelaceUIPanel:
         self._requesting_pages = set()
         # Integration: called with the new card after every page switch (current card sensor).
         self.on_page_change = None
+        # Integration: called with "swipeUp" / "swipeDown" / "swipeLeft" / "swipeRight" (event entity).
+        self.on_gesture = None
         self._last_dim_command = None
         self._last_timeout = None
         # Integration: screensaver brightness set by the sleep_screen action, until a touch or wake_screen.
@@ -102,6 +104,8 @@ class LovelaceUIPanel:
             libs.home_assistant.cache_template(self.settings.get("sleepBrightness"))
         if isinstance(self.settings.get("screenBrightness",""), str) and self.settings.get("screenBrightness", "").startswith("ha:"):
             libs.home_assistant.cache_template(self.settings.get("screenBrightness"))
+        if template_of(self.settings.get("defaultCard")):
+            libs.home_assistant.cache_template(template_of(self.settings.get("defaultCard")))
         # Subscribe now so the first time/date message already carries the text.
         for key in ("timeAdditionalTemplate", "dateAdditionalTemplate", "timeTemplate"):
             self.additional_text(key)
@@ -327,6 +331,12 @@ class LovelaceUIPanel:
 
     def get_default_card(self):
         defaultCard = self.settings.get("defaultCard")
+        if template_of(defaultCard):
+            # A template (e.g. by time of day, upstream #1490) gives navigate.<key> or just <key>.
+            resolved = libs.home_assistant.get_template(template_of(defaultCard))
+            defaultCard = "" if resolved is None else str(resolved).strip()
+            if defaultCard and "." not in defaultCard:
+                defaultCard = f"navigate.{defaultCard}"
         if defaultCard and "." in defaultCard:
             card = self.searchCard(defaultCard.split(".")[1])
             if card:
@@ -385,6 +395,11 @@ class LovelaceUIPanel:
                 if entity_id == "":
                     return
                 btype = msg[3]
+                if entity_id.startswith("screensaver") and btype.startswith("swipe"):
+                    # Swipes on the screensaver (firmware 55); automations use the event entity (#943).
+                    if self.on_gesture is not None:
+                        self.on_gesture(btype)
+                    return
                 value = msg[4] if len(msg) > 4 else None
                 entity_config = {}
                 action_context = {

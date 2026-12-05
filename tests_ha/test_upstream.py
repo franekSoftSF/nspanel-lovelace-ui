@@ -6,6 +6,7 @@ from pathlib import Path
 import yaml
 
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.nspanel_lovelace_ui.backend.ha_cards import template_of
 from custom_components.nspanel_lovelace_ui.backend.libs.icon_mapping import get_icon_char
@@ -93,4 +94,52 @@ async def test_climate_row_follows_the_temperature_unit(hass: HomeAssistant, mqt
     _recv(hass, "event,renderCurrentPage")
     await wait_for(hass, lambda: "°F" in _row_text(published(mqtt_mock), "Klima", 0)[5])
     assert "70°F" in _row_text(published(mqtt_mock), "Klima", 0)[5]   # was always °C
+    await _unload(hass, entry)
+
+
+# --- small features from upstream issues ---------------------------------------------------------
+
+async def test_screensaver_notification_timeout(hass: HomeAssistant, mqtt_mock, panels_file: Path) -> None:
+    entry = await _setup(hass, mqtt_mock)
+    await hass.services.async_call("nspanel_lovelace_ui", "notify", {
+        "message": "Drzwi otwarte", "mode": "screensaver", "timeout": 1}, blocking=True)
+    await wait_for(hass, lambda: "notify~~Drzwi otwarte" in published(mqtt_mock))
+    assert "notify~~" not in published(mqtt_mock)
+    # The text disappears by itself after the timeout (upstream #699).
+    await wait_for(hass, lambda: "notify~~" in published(mqtt_mock))
+    await _unload(hass, entry)
+
+
+async def test_thermostat_details_can_be_hidden(hass: HomeAssistant, mqtt_mock, panels_file: Path) -> None:
+    _write(panels_file, [{"type": "cardThermo", "title": "Grzanie", "entity": "climate.room", "hideDetails": True}])
+    hass.states.async_set("climate.room", "heat", {"hvac_modes": ["heat"], "temperature": 21, "min_temp": 7,
+                                                   "max_temp": 35, "preset_modes": ["eco", "comfort"]})
+    entry = await _setup(hass, mqtt_mock)
+    _recv(hass, "event,buttonPress2,screensaver,bExit,1")
+    _recv(hass, "event,renderCurrentPage")
+    await wait_for(hass, lambda: any(p.startswith("entityUpd~Grzanie~") for p in published(mqtt_mock)))
+    fields = [p for p in published(mqtt_mock) if p.startswith("entityUpd~Grzanie~")][-1].split("~")
+    assert fields[58] == "1"  # cardThermo.txt: "1" hides btDetail (upstream #977)
+    await _unload(hass, entry)
+
+
+async def test_screensaver_swipes_are_events(hass: HomeAssistant, mqtt_mock, panels_file: Path) -> None:
+    entry = await _setup(hass, mqtt_mock)
+    gesture = next(e.entity_id for e in er.async_get(hass).entities.values()
+                   if e.platform == "nspanel_lovelace_ui" and e.domain == "event")
+    _recv(hass, "event,buttonPress2,screensaver,swipeLeft")  # firmware 55 (upstream #943)
+    await wait_for(hass, lambda: hass.states.get(gesture).attributes.get("event_type") == "swipe_left")
+    assert hass.states.get("sensor.nspanel_living_room_page").state == "screensaver"  # it does not wake up
+    await _unload(hass, entry)
+
+
+async def test_default_card_from_a_template(hass: HomeAssistant, mqtt_mock, panels_file: Path) -> None:
+    _write(panels_file, [
+        {"type": "cardEntities", "title": "A", "key": "a", "entities": [{"entity": "light.bed_light"}]},
+        {"type": "cardEntities", "title": "B", "key": "b", "entities": [{"entity": "light.bed_light"}]}],
+        defaultCard="{{ 'b' if is_state('input_boolean.night', 'on') else 'navigate.a' }}")
+    hass.states.async_set("input_boolean.night", "on")
+    entry = await _setup(hass, mqtt_mock)
+    _recv(hass, "event,buttonPress2,screensaver,bExit,1")  # upstream #1490
+    await wait_for(hass, lambda: hass.states.get("sensor.nspanel_living_room_page").state == "B")
     await _unload(hass, entry)

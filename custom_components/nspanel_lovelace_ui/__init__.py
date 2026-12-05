@@ -47,7 +47,7 @@ from .runtime import NSPanelRuntime
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.BUTTON, Platform.NOTIFY, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.UPDATE]
+PLATFORMS = [Platform.BUTTON, Platform.EVENT, Platform.NOTIFY, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.UPDATE]
 NOTIFY_MODES = ["auto", "screensaver", "popup", "clear"]
 NOTIFY_SCHEMA = vol.Schema({
     vol.Optional(ATTR_PANEL): cv.string,

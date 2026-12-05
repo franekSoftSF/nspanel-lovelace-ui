@@ -762,7 +762,7 @@ class ClimateCard(HACard):
         action_translation = get_translation(self.locale, "frontend.ui.card.climate.operation").replace(' ','\r\n')
 
         detailPage = "1"
-        if any(x in ["preset_modes", "swing_modes", "fan_modes"] for x in main_entity.attributes):
+        if not self.config.get("hideDetails") and any(x in ["preset_modes", "swing_modes", "fan_modes"] for x in main_entity.attributes):
             detailPage = "0"
 
         result = f"{self.title}~{self.gen_nav()}~iid.{main_entity.iid}~{current_temp} {temperature_unit}~{dest_temp}~{state_value}~{min_temp}~{max_temp}~{step_temp}{icon_res}~{currently_translation}~{state_translation}~{action_translation}~{temperature_unit_icon}~{dest_temp2}~{detailPage}"

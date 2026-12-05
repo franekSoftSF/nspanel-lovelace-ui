@@ -12,6 +12,7 @@ ESPHOME_EVENT: Final = "esphome.nspanel.data"
 SERVICE_RELOAD: Final = "reload"
 SERVICE_UPDATE_BERRY_DRIVER: Final = "update_berry_driver"
 SIGNAL_PANEL_STATE: Final = f"{DOMAIN}_panel_state"
+SIGNAL_GESTURE: Final = f"{DOMAIN}_gesture"  # (panel, gesture) - swipes on the screensaver
 FIRMWARE_FOLDER: Final = "nspanel_lovelace_ui/firmware"
 CONF_FIRMWARE_BASE_URL: Final = "firmware_base_url"
 CONF_FIRMWARE_DOWNLOAD: Final = "firmware_download"
