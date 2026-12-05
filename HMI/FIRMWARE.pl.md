@@ -96,7 +96,7 @@ Wymagania:
 Wersje:
 - **Sprawdzone:** Tasmota 15.4.0.1 na prawdziwym panelu.
 - **Tasmota 16.0.0** (16.10.2026, ESP-IDF 5.5.5, rdzeń Arduino 3.3.12): sprawdzona na podstawie
-  changeloga i informacji o wydaniu do 16.0.0.7, jeszcze nie na panelu. Sterownik używa tylko funkcji
+  changeloga i informacji o wydaniu do 16.0.0.7, a testy sterownika przechodzą w jej interpreterze Berry; jeszcze nie na panelu. Sterownik używa tylko funkcji
   Berry, które się nie zmieniły: `serial`, `tcpclient`, `webclient`, `tasmota.urlfetch`, `add_driver`,
   `add_cmd`, `publish_result` oraz ładowania `.tapp` z `/`.
 - **Build:** `tasmota32-nspanel.bin` (albo `tasmota32.bin`). Nie uruchamiaj równocześnie innego
@@ -160,6 +160,8 @@ Integracja sama sprawdza wersje:
 - Automatycznie (testy w Dockerze): odczyt i zapis .zi (bajt w bajt zgodny z fontami ikon z Nextion
   Editora), wygenerowane fonty ↔ mapowanie, szacunek budżetu flash, walidacja pakietu firmware,
   serwowanie HTTP z Range/Content-Length tak, jak pyta sterownik Berry, encja aktualizacji (wersja ze
-  zdarzenia startup, komenda FlashNextion, postęp do zgłoszenia nowej wersji), akcja sterownika Berry.
+  zdarzenia startup, komenda FlashNextion, postęp do zgłoszenia nowej wersji), akcja sterownika Berry oraz
+  sam sterownik Berry w interpreterze Berry z Tasmoty (16.0.0, 15.4.0) z symulacją ekranu i serwera HTTP
+  (`tests_berry/`: protokół, wgrywanie, wznawianie, błędy).
 - Tylko statycznie albo wcale: kompilacja w Nextion Editor, prawdziwy rozmiar .tft, wygląd ikon na
   ekranie, wgrywanie na prawdziwy panel przez Tasmotę albo ESPHome. Indeksy fontów są odczytane z projektów i sprawdzane testem.

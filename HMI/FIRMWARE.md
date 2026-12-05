@@ -96,7 +96,7 @@ Requirements:
 Versions:
 - **Tested:** Tasmota 15.4.0.1 on a real panel.
 - **Tasmota 16.0.0** (2026-10-16, ESP-IDF 5.5.5, Arduino core 3.3.12): checked against its changelog
-  and release notes up to 16.0.0.7, not yet on a panel. The driver only uses Berry functions that did
+  and release notes up to 16.0.0.7, and the driver tests pass in its Berry interpreter; not yet on a panel. The driver only uses Berry functions that did
   not change: `serial`, `tcpclient`, `webclient`, `tasmota.urlfetch`, `add_driver`, `add_cmd`,
   `publish_result`, and `.tapp` loading from `/`.
 - **Build:** `tasmota32-nspanel.bin` (or `tasmota32.bin`). Do not also run another NSPanel Berry driver
@@ -159,6 +159,8 @@ press *Install*.
 - Automatically (tests, Docker): .zi reader/writer (byte-identical with Nextion Editor's icon fonts),
   generated fonts ↔ mapping, flash budget estimate, firmware package validation, HTTP serving with
   Range/Content-Length as the Berry driver requests it, update entity (version from the startup event,
-  FlashNextion command, progress until the new version is reported), Berry driver action.
+  FlashNextion command, progress until the new version is reported), Berry driver action, and the Berry
+  driver itself in Tasmota's Berry interpreter (16.0.0, 15.4.0) with a simulated display and HTTP
+  server (`tests_berry/`: protocol, flashing, resume, errors).
 - Only statically / not at all: compiling in Nextion Editor, the real .tft size, how the icons look on
   the display, flashing a real panel through Tasmota or ESPHome. The font indexes are read from the projects and checked by a test.

@@ -32,6 +32,7 @@ Talk to the user in Polish; code, comments and commits in English.
 ```bash
 docker build -t nspanel-ha-tests -f tests_ha/Dockerfile .   # once / after requirements_test.txt changes
 docker run --rm -v "$PWD:/work" nspanel-ha-tests             # integration tests (pytest-homeassistant, version = Home Assistant release)
+docker build -t nspanel-berry -f tests_berry/Dockerfile tests_berry && docker run --rm -v "$PWD:/repo" nspanel-berry   # Berry driver (Tasmota interpreter)
 ```
 Not testable locally: real panel, Tasmota/ESPHome firmware, real MQTT broker, TFT flashing – say what was only
 checked statically.

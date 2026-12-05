@@ -226,6 +226,7 @@ docker run --rm -v "$PWD:/work" nspanel-ha-tests
 
 Tests use `pytest-homeassistant` (Home Assistant's own test package, the version matches Home Assistant; Python 3.14). Home Assistant does not run on Windows, so use
 Docker (or WSL / Linux / macOS with a Python 3.14 venv: `pip install -r requirements_test.txt && pytest`).
+The Tasmota Berry driver has its own tests in Tasmota's Berry interpreter: see [tests_berry/README.md](tests_berry/README.md).
 
 ### Screensaver options (firmware 55)
 
@@ -251,8 +252,13 @@ MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HM
 - **Tasmota:** the integration reads the Tasmota version (`Status 2`) and the Berry driver version
   (`GetDriverVersion`): shown in the diagnostics, a repair issue for an outdated driver or a Tasmota
   older than 15.4. Tasmota 16.0.0 checked against its changelog; test procedure in HMI/FIRMWARE.md.
-- Berry driver 11: the "Flashing complete" log line shows the time (it passed it as the log level);
-  the packaged `.tapp` is checked to contain `autoexec.be`.
+- Berry driver 11:
+  - several events the display sends within 100 ms reach Home Assistant in the order they were sent
+    (they were reversed);
+  - the "Flashing complete" log line shows the time (it passed it as the log level);
+  - the packaged `.tapp` is checked to contain `autoexec.be`.
+- **Berry driver tests** in Tasmota's own Berry interpreter (16.0.0 and 15.4.0) with simulated display,
+  HTTP server and Tasmota: protocol, flashing with resume and errors, driver update (`tests_berry/`, CI).
 
 ### 5.2.9
 - **Home Assistant 2026.12:** tested with 2026.12.0. The tests moved to Home Assistant's own test

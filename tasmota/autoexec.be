@@ -33,13 +33,13 @@ class Nextion : Driver
       var s = size(b)   
       var i = s-2   # start from last-1
       while i > 0
-        if b[i] == 0x55 && b[i+1] == 0xBB           
-          ret.push(b[i..s-1]) # push last msg to list
+        if b[i] == 0x55 && b[i+1] == 0xBB
+          ret.insert(0, b[i..s-1]) # last msg first in the list: keep the order the display sent
           b = b[(0..i-1)]   # write the rest back to b
         end
         i -= 1
       end
-      ret.push(b)
+      ret.insert(0, b)
       return ret
     end
 
