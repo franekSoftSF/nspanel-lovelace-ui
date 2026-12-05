@@ -10,7 +10,7 @@ import yaml
 
 from homeassistant.core import HomeAssistant
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_mqtt_message
+from pytest_homeassistant.common import MockConfigEntry, async_fire_mqtt_message
 
 from custom_components.nspanel_lovelace_ui.backend import config_manager, wifi
 from custom_components.nspanel_lovelace_ui.backend.config_schema import collect_issues

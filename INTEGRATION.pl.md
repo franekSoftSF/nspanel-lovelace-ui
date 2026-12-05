@@ -19,7 +19,7 @@ ESPHome z `use_ha_api: true`. Panelu ani firmware nie trzeba zmieniać.
 
 ## Wymagania
 
-- Home Assistant **2026.10 lub nowszy** (testy z 2026.10.4 przez `pytest-homeassistant-custom-component`; pisane pod 2026.11).
+- Home Assistant **2026.10 lub nowszy** (sprawdzone z 2026.12.0: testy przez `pytest-homeassistant` 2026.12.0, edytor w Home Assistant 2026.12.0).
 - Firmware Tasmota: skonfigurowana [integracja MQTT](https://www.home-assistant.io/integrations/mqtt/) (ten sam broker
   co panele). Firmware ESPHome: integracja ESPHome z komponentem NSPanel.
 - Panelem może sterować tylko jeden backend: **zatrzymaj aplikację AppDaemon i dodatek/aplikację**, zanim włączysz integrację.
@@ -218,7 +218,7 @@ docker build -t nspanel-ha-tests -f tests_ha/Dockerfile .
 docker run --rm -v "$PWD:/work" nspanel-ha-tests
 ```
 
-Testy korzystają z `pytest-homeassistant-custom-component` (Python 3.14). Home Assistant nie działa na Windows, więc
+Testy korzystają z `pytest-homeassistant` (pakiet testowy samego Home Assistant, wersja zgodna z Home Assistant; Python 3.14). Home Assistant nie działa na Windows, więc
 uruchamiaj je w Dockerze (albo w WSL / Linux / macOS z venv Pythona 3.14: `pip install -r requirements_test.txt && pytest`).
 
 ### Opcje wygaszacza (firmware 55)

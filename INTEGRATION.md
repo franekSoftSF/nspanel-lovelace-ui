@@ -19,7 +19,7 @@ The panel protocol (Tasmota Berry driver `CustomSend`/`CustomRecv` over MQTT, or
 
 ## Requirements
 
-- Home Assistant **2026.10 or newer** (tested against 2026.10.4 with `pytest-homeassistant-custom-component`; written for 2026.11).
+- Home Assistant **2026.10 or newer** (tested with 2026.12.0: the tests use `pytest-homeassistant` 2026.12.0, the editor was checked in Home Assistant 2026.12.0).
 - Tasmota firmware: the [MQTT integration](https://www.home-assistant.io/integrations/mqtt/) must be set up
   (same broker as the panels). ESPHome firmware: the ESPHome integration with the NSPanel component.
 - Only one backend may control a panel: **stop the AppDaemon app and the add-on/app** before you enable the integration.
@@ -220,7 +220,7 @@ docker build -t nspanel-ha-tests -f tests_ha/Dockerfile .
 docker run --rm -v "$PWD:/work" nspanel-ha-tests
 ```
 
-Tests use `pytest-homeassistant-custom-component` (Python 3.14). Home Assistant does not run on Windows, so use
+Tests use `pytest-homeassistant` (Home Assistant's own test package, the version matches Home Assistant; Python 3.14). Home Assistant does not run on Windows, so use
 Docker (or WSL / Linux / macOS with a Python 3.14 venv: `pip install -r requirements_test.txt && pytest`).
 
 ### Screensaver options (firmware 55)

@@ -12,7 +12,7 @@ import yaml
 
 from homeassistant.core import HomeAssistant
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.nspanel_lovelace_ui import editor_schema
 from custom_components.nspanel_lovelace_ui.backend import config_manager, ha_cards, ha_icons
