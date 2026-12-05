@@ -30,6 +30,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: NSPanel
                 "page": runtime.panel_page.get(worker.name),
                 "cards": len(runtime.cards(worker.name)),
                 "worker_started": worker.panel is not None,
+                "tasmota": runtime.panel_tasmota.get(worker.name),
             }
             for worker in runtime.workers.values()
         },

@@ -136,7 +136,7 @@ class Nextion : Driver
         end
         log("FLH: Total "+str(self.flash_written),3)
         if (self.flash_written==self.flash_size)
-            log("FLH: Flashing complete - Time elapsed: %d", (tasmota.millis()-self.flash_start_millis)/1000)
+            log(string.format("FLH: Flashing complete - Time elapsed: %d s", (tasmota.millis()-self.flash_start_millis)/1000))
             tasmota.publish_result(string.format("{\"Flashing\":{\"complete\": 100, \"time_elapsed\": %d}}", (tasmota.millis()-self.flash_start_millis)/1000), "RESULT")
             self.flash_mode = 0
             self.ser.deinit()
@@ -336,7 +336,7 @@ tasmota.add_driver(nextion)
 
 def get_current_version(cmd, idx, payload, payload_json)
     import string
-    var version_of_this_script = 10
+    var version_of_this_script = 11
     var jm = string.format("{\"nlui_driver_version\":\"%s\"}", version_of_this_script)
     tasmota.publish_result(jm, "RESULT")
 end

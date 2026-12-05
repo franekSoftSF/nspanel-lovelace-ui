@@ -172,6 +172,14 @@
     "firmware_download_failed": {
       "title": "Nie pobrano pakietu firmware ekranu NSPanel",
       "description": "Nie udało się pobrać pakietu {url}: {error}\n\nAktualizacje ekranu korzystają z pakietu, który już jest w {folder}/firmware (jeśli jest). Spróbuj ponownie akcją nspanel_lovelace_ui.download_firmware albo pobierz plik sam i wrzuć go do {folder}. Ustaw firmware_download: false w panels.yaml, żeby wyłączyć pobieranie."
+    },
+    "berry_driver_outdated": {
+      "title": "NSPanel {panel}: przestarzały sterownik Berry {version}",
+      "description": "Sterownik Berry w Tasmocie panelu {panel} ma wersję {version}; ta integracja zawiera wersję {current} (postęp i błędy wgrywania, poprawki). Zaktualizuj go akcją nspanel_lovelace_ui.update_berry_driver; panel uruchomi się ponownie."
+    },
+    "tasmota_old": {
+      "title": "NSPanel {panel}: stara Tasmota {version}",
+      "description": "Panel {panel} ma Tasmotę {version}. Ten fork sprawdzono z Tasmotą {tested} i nowszą. Starszym wydaniom może brakować funkcji Berry, których używa sterownik. Zaktualizuj Tasmotę (build tasmota32-nspanel.bin albo tasmota32.bin), a potem sterownik Berry; patrz HMI/FIRMWARE.pl.md."
     }
   },
   "entity": {

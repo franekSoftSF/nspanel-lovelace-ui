@@ -22,3 +22,7 @@ SERVICE_SLEEP_SCREEN: Final = "sleep_screen"
 SERVICE_WAKE_SCREEN: Final = "wake_screen"
 DATA_DOWNLOAD_ATTEMPTED: Final = f"{DOMAIN}_download_attempted"
 ATTR_PANEL: Final = "panel"
+# Berry driver in tasmota/autoexec.be (version_of_this_script); older drivers lack flash progress/errors.
+BERRY_DRIVER_VERSION: Final = 11
+# Oldest Tasmota release the fork was checked with (a real panel ran 15.4.0.1; 16.0 by its changelog).
+TASMOTA_TESTED: Final = (15, 4)

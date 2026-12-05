@@ -91,6 +91,70 @@ Wymagania:
   tylko pliki z `firmware.json`, bez logowania (Tasmota nie umie się uwierzytelnić).
 - Duże ikony: `font: large-icon` w encjach `cardGrid` (firmware 55 lub nowszy).
 
+## 5. Aktualizacje Tasmoty
+
+Wersje:
+- **Sprawdzone:** Tasmota 15.4.0.1 na prawdziwym panelu.
+- **Tasmota 16.0.0** (16.10.2026, ESP-IDF 5.5.5, rdzeń Arduino 3.3.12): sprawdzona na podstawie
+  changeloga i informacji o wydaniu do 16.0.0.7, jeszcze nie na panelu. Sterownik używa tylko funkcji
+  Berry, które się nie zmieniły: `serial`, `tcpclient`, `webclient`, `tasmota.urlfetch`, `add_driver`,
+  `add_cmd`, `publish_result` oraz ładowania `.tapp` z `/`.
+- **Build:** `tasmota32-nspanel.bin` (albo `tasmota32.bin`). Nie uruchamiaj równocześnie innego
+  sterownika Berry dla NSPanel (np. `nspanel.be` z szablonu autoconf): dwa sterowniki czytałyby ten
+  sam port szeregowy.
+
+Integracja sama sprawdza wersje:
+- Wysyła `Status 2` i `GetDriverVersion` przy starcie, po ponownym połączeniu MQTT i po restarcie
+  panelu.
+- Odpowiedzi widać w diagnostyce (`tasmota`).
+- W Naprawach pojawia się zgłoszenie, gdy sterownik Berry jest starszy niż ten w integracji albo
+  Tasmota jest starsza niż 15.4.
+- Wymaga to domyślnego FullTopic Tasmoty (`cmnd/<topic>/…`, odpowiedzi na `stat/<topic>/…`).
+
+### Test na prawdziwym panelu (kolejność: Tasmota → sterownik Berry → .tft)
+
+**Przed zmianami:**
+1. W Tasmocie wybierz *Configuration → Backup configuration*.
+2. W konsoli zapisz wynik `Status 2` (wersja) i `GetDriverVersion`.
+3. Zachowaj adres albo plik obecnego buildu Tasmoty, np.
+   `http://ota.tasmota.com/tasmota32/release-15.4.0/tasmota32-nspanel.bin` (sprawdź dokładny folder na
+   ota.tasmota.com).
+4. Przez cały czas trzymaj otwartą konsolę Tasmoty.
+
+**1. Tasmota.**
+- *Firmware Upgrade* → *Upgrade by web server*, adres
+  `http://ota.tasmota.com/tasmota32/release/tasmota32-nspanel.bin`. Z partycją safeboot panel
+  uruchomi się ponownie dwa razy.
+- Po restarcie sprawdź:
+  - `Status 2` pokazuje `16.0.0`;
+  - w logu jest `NXP: Initializing Driver`, bez wyjątków `BRY:`;
+  - `GetDriverVersion` odpowiada;
+  - widać wygaszacz, a dotknięcie daje `tele/<topic>/RESULT {"CustomRecv":…}`;
+  - w Home Assistant czujnik strony się zmienia, a w Naprawach nie ma zgłoszenia o Tasmocie.
+
+**2. Sterownik Berry.** Uruchom akcję `nspanel_lovelace_ui.update_berry_driver`.
+- W konsoli pojawi się `tapp in URL…`, potem Tasmota uruchomi się ponownie.
+- `GetDriverVersion` odpowie `11`, a zgłoszenie o sterowniku zniknie.
+
+**3. Firmware ekranu .tft** (tylko gdy jest nowsze). W encji aktualizacji **Firmware ekranu** naciśnij
+*Zainstaluj*.
+- W konsoli powinny pojawić się kolejno:
+  - `FLH: host: …`;
+  - `FLH: HTTP Respose is 200 OK…`;
+  - postęp `{"Flashing":{"complete":…}}`;
+  - na końcu `FLH: Flashing complete`.
+- Nie odłączaj zasilania. Po przerwaniu uruchom aktualizację jeszcze raz: sterownik wznawia od
+  miejsca, o które poprosi ekran.
+
+**Cofanie zmian:**
+- **Tasmota:** *Upgrade by web server* z adresem poprzedniego `.bin`, potem w razie potrzeby
+  *Restore configuration*. Jeśli panel się nie uruchamia, wgraj plik `.bin` (factory) starego wydania
+  przez port szeregowy (USB-UART, GPIO0 do GND).
+- **Sterownik Berry:** `UpdateDriverVersion http://<home-assistant>/…/nsp-lovelace-driver.tapp` z
+  pakietu poprzedniego wydania albo wgranie starego `.tapp` w *Manage File System* i restart.
+  Sterownik 10 działa z obecną integracją; ostrzega tylko sprawdzanie wersji.
+- **Ekran:** `FlashNextion <adres-poprzedniego-.tft>`.
+
 ## Co zostało sprawdzone
 
 - Automatycznie (testy w Dockerze): odczyt i zapis .zi (bajt w bajt zgodny z fontami ikon z Nextion

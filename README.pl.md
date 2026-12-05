@@ -43,7 +43,7 @@ Material Design Icons 7 i kolorowymi obrazkami pogody.
   buzzer), akcje usypiania i budzenia ekranu do automatyzacji (np. ekran gaśnie po uzbrojeniu alarmu), aktualna strona i wybór karty – patrz [INTEGRATION.pl.md](INTEGRATION.pl.md).
 - **Poprawki zgłoszeń z oryginalnego projektu** (tabela niżej) i problemów znalezionych przy migracji
   prawdziwego panelu.
-- Testy z `pytest-homeassistant` (208 testów, Home Assistant 2026.12), dokumentacja po angielsku i po polsku.
+- Testy z `pytest-homeassistant` (213 testów, Home Assistant 2026.12), dokumentacja po angielsku i po polsku.
 
 ## Firmware ekranu: tylko model EU
 

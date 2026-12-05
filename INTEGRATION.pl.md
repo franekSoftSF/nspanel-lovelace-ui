@@ -20,6 +20,9 @@ ESPHome z `use_ha_api: true`. Panelu ani firmware nie trzeba zmieniać.
 ## Wymagania
 
 - Home Assistant **2026.10 lub nowszy** (sprawdzone z 2026.12.0: testy przez `pytest-homeassistant` 2026.12.0, edytor w Home Assistant 2026.12.0).
+- Tasmota **15.4 lub nowsza** (build `tasmota32-nspanel.bin` albo `tasmota32.bin`; 15.4.0.1 sprawdzona na
+  panelu, 16.0.0 na podstawie changeloga) ze sterownikiem Berry z tego wydania – patrz
+  [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md#5-aktualizacje-tasmoty).
 - Firmware Tasmota: skonfigurowana [integracja MQTT](https://www.home-assistant.io/integrations/mqtt/) (ten sam broker
   co panele). Firmware ESPHome: integracja ESPHome z komponentem NSPanel.
 - Panelem może sterować tylko jeden backend: **zatrzymaj aplikację AppDaemon i dodatek/aplikację**, zanim włączysz integrację.
@@ -241,6 +244,14 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.10
+- **Tasmota:** integracja odczytuje wersję Tasmoty (`Status 2`) i sterownika Berry (`GetDriverVersion`):
+  widać je w diagnostyce, a zgłoszenie w Naprawach pojawia się przy przestarzałym sterowniku albo
+  Tasmocie starszej niż 15.4. Tasmota 16.0.0 sprawdzona na podstawie changeloga; procedura testu w
+  HMI/FIRMWARE.pl.md.
+- Sterownik Berry 11: wpis „Flashing complete” w logu pokazuje czas (przekazywał go jako poziom logu);
+  test pilnuje, żeby `.tapp` zawierał aktualny `autoexec.be`.
 
 ### 5.2.9
 - **Home Assistant 2026.12:** sprawdzone z 2026.12.0. Testy przeszły na pakiet testowy samego Home

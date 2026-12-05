@@ -172,6 +172,14 @@
     "firmware_download_failed": {
       "title": "NSPanel display firmware package not downloaded",
       "description": "The package {url} could not be downloaded: {error}\n\nDisplay updates use the package already in {folder}/firmware (if any). Retry with the action nspanel_lovelace_ui.download_firmware, or download the file yourself and put it into {folder}. Set firmware_download: false in panels.yaml to stop downloads."
+    },
+    "berry_driver_outdated": {
+      "title": "NSPanel {panel}: Berry driver {version} is outdated",
+      "description": "The Tasmota Berry driver of {panel} is version {version}; this integration ships version {current} (flash progress and errors, fixes). Update it with the action nspanel_lovelace_ui.update_berry_driver; the panel restarts."
+    },
+    "tasmota_old": {
+      "title": "NSPanel {panel}: old Tasmota {version}",
+      "description": "{panel} runs Tasmota {version}. This fork was checked with Tasmota {tested} and newer. Older releases may lack Berry features of the driver. Update Tasmota (build tasmota32-nspanel.bin or tasmota32.bin), then the Berry driver; see HMI/FIRMWARE.md."
     }
   },
   "entity": {
