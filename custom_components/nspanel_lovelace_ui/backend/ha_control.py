@@ -319,6 +319,8 @@ def button_press(entity_id, value, entity_config=None, action_context=None):
             call_ha_service(entity_id, "press", action_context=action_context)
         case 'input_select' | 'select':
             call_ha_service(entity_id, "select_next", action_context=action_context)
+        case 'media_player':
+            call_ha_service(entity_id, "media_play_pause", action_context=action_context)
         case 'vacuum':
             state = libs.home_assistant.get_entity_data(entity_id).get('state', '')
             if state == "docked":

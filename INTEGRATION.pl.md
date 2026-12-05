@@ -241,6 +241,19 @@ wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
 
+### 5.2.9
+- **Home Assistant 2026.12:** sprawdzone z 2026.12.0. Testy przeszły na pakiet testowy samego Home
+  Assistant `pytest-homeassistant` (`pytest-homeassistant-custom-component` nie jest już rozwijany).
+  Edytor używa tła panelu z motywu (`--ha-panel-background`).
+- Poprawki ze zgłoszeń upstream:
+  - szablony przeniesione z AppDaemon działają bez `ha:` (`name`, `icon`, `color`, `value`, `qrCode`
+    z `{{ }}` albo `{% %}`; #1477, #1318);
+  - szablon ikony zwracający `mdi:…` pokazuje ikonę (#1463, #1415);
+  - wiersze media_player na kartach encji i siatki można nacisnąć (odtwarzaj/pauza; #1289);
+  - inne domeny pokazują stan zamiast „unsupported” (#688);
+  - własny `sleepTimeout` karty jest wysyłany przy jej otwarciu (działał tylko po restarcie);
+  - wiersz termostatu na karcie encji uwzględnia `temp_unit` (zawsze pokazywał °C).
+
 ### 5.2.8
 - **Każda karta i każde okno sprawdzone z kodem ekranu**, pole po polu (testy dla każdego widoku).
   Poprawione:

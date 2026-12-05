@@ -243,6 +243,19 @@ MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HM
 
 ## Changelog
 
+### 5.2.9
+- **Home Assistant 2026.12:** tested with 2026.12.0. The tests moved to Home Assistant's own test
+  package `pytest-homeassistant` (`pytest-homeassistant-custom-component` is discontinued). The editor
+  uses the panel background of the theme (`--ha-panel-background`).
+- Fixes from upstream issues:
+  - templates moved from AppDaemon work without `ha:` (`name`, `icon`, `color`, `value`, `qrCode`
+    with `{{ }}` or `{% %}`; #1477, #1318);
+  - an icon template that returns `mdi:…` shows the icon (#1463, #1415);
+  - media_player rows on entities and grid cards can be pressed (play/pause; #1289);
+  - other domains show their state instead of "unsupported" (#688);
+  - a card's own `sleepTimeout` is sent when the card opens (it was used only after a restart);
+  - the thermostat row on entities cards follows `temp_unit` (it always showed °C).
+
 ### 5.2.8
 - **Every card and popup checked against the display code**, field by field (tests per view). Fixed:
   - fan speed slider (it called a non-existent action; now `fan.set_percentage`);
