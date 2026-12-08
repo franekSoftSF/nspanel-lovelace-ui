@@ -44,6 +44,8 @@ own **display firmware 55** with Material Design Icons 7 and colour weather pict
   real panel.
 - Tests with `pytest-homeassistant` (213 tests, Home Assistant 2026.12), documentation in English and Polish.
 
+![Card editor in Home Assistant (Polish interface)](images/editor/cards.png)
+
 ## Display firmware: EU model only
 
 The display firmware 55 of this fork is built **only for the EU model** (NX4832F035, 3.5", landscape).

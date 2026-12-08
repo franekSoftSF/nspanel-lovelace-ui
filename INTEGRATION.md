@@ -80,6 +80,8 @@ Sidebar → **NSPanel** (administrators only). The editor works directly on the 
 reads (`nspanel_lovelace_ui/panels.yaml`, or the file chosen in the setup) – it also opens when that file
 is broken, so you can fix it there.
 
+![Card editor: entities card (Polish interface)](images/editor/cards.png)
+
 - **Panels and sections:** cards, hidden cards, screensaver, panel settings, global options and the whole
   file as YAML. Forms for every card type the integration can show: entities, grid, QR code, power
   flow, media player, thermostat, alarm, unlock (PIN), bar chart and line chart.
@@ -111,7 +113,17 @@ is broken, so you can fix it there.
 - **Undo / redo** (Ctrl+Z / Ctrl+Y), **load from file**, a simple preview of the card.
 - English and Polish (the Home Assistant language), light and dark theme, phone layout.
 
+The preview of a card under its form:
+
+![Card preview in the editor](images/editor/preview.png)
+
 ## Wi-Fi QR code
+
+In the card editor (the code and the password are covered in this picture):
+
+![Wi-Fi fields of the QR card](images/editor/wifi-qr.png)
+
+In `panels.yaml`:
 
 ```yaml
 - type: cardQR
