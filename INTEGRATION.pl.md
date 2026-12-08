@@ -119,7 +119,7 @@ Podgląd karty pod formularzem:
 
 ## Kod QR Wi-Fi
 
-W edytorze kart (kod i hasło są na tym obrazku zakryte):
+W edytorze kart (przykładowe dane):
 
 ![Pola Wi-Fi karty QR](images/editor/wifi-qr.png)
 
@@ -257,6 +257,20 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.11
+- Edytor kart:
+  - podgląd pokazuje ikonę każdej encji w kolorze, którego używa panel (`color` jako lista, `#rrggbb`,
+    `rgb()`, zależnie od stanu albo szablon; bez niego domyślny kolor stanu), i od razu reaguje na zmiany;
+  - kod QR w podglądzie nie jest już ucięty;
+  - pole hasła Wi-Fi wygląda jak pozostałe pola;
+  - ostrzeżenie, gdy kod jest dłuższy niż 80 bajtów, które panel potrafi pokazać.
+- Hasło Wi-Fi:
+  - liczby bez cudzysłowu w `secrets.yaml` są używane tak, jak je zapisano (`01234567` zmieniało się w
+    `342391`, więc kod na panelu miał złe hasło). W `panels.yaml` taka wartość wymaga cudzysłowu; edytor
+    o tym ostrzega;
+  - puste `password` obok `passwordEntity` także na panelu oznacza hasło z encji.
+- Szablon w `color` bez `ha:` przechodzi sprawdzanie konfiguracji.
 
 ### 5.2.10
 - **Tasmota:** integracja odczytuje wersję Tasmoty (`Status 2`) i sterownika Berry (`GetDriverVersion`):

@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 
 from . import wifi as wifi_qr
 from .libs.brightness import validate_brightness
+from .libs.helper import template_of
 
 # --- schema ---------------------------------------------------------------------------------
 
@@ -279,6 +280,10 @@ MESSAGES = {
     "wifi_password_ignored": L("An open network has no password; it is ignored.",
                                "Sieć otwarta nie ma hasła; zostanie pominięte."),
     "wifi_tilde": L("The character ~ cannot be sent to the panel.", "Znaku ~ nie da się wysłać do panelu."),
+    "wifi_quote": L("Put this value in quotes in the YAML file: without them YAML reads it as a number "
+                    "(01234567 becomes 342391).",
+                    "Ujmij tę wartość w cudzysłów w pliku YAML: bez niego YAML czyta ją jako liczbę "
+                    "(01234567 staje się 342391)."),
     "wifi_qr_ignored": L("Ignored: the code is built from wifi.", "Pomijane: kod powstaje z wifi."),
     "qr_too_long": L("The panel shows codes up to {max} bytes; this one has {length}.",
                      "Panel pokazuje kody do {max} bajtów; ten ma {length}."),
@@ -413,7 +418,7 @@ class _Checker:
             return
         if isinstance(value, list) and len(value) == 3 and all(type(c) is int and 0 <= c <= 255 for c in value):
             return
-        if isinstance(value, str) and (value.startswith("ha:") or _HEX.match(value) or value.startswith("rgb(")
+        if isinstance(value, str) and (template_of(value) or _HEX.match(value) or value.startswith("rgb(")
                                        or value.startswith("[")):
             return
         self.add(path, "color")
@@ -602,6 +607,9 @@ def _qr(check: _Checker, path: list, card: dict) -> None:
     if card.get("qrCode") not in (None, ""):
         check.add([*path[:-1], "qrCode"], "wifi_qr_ignored", "warning")
     check.fields(path, WIFI_FIELDS, wifi)
+    for key in ("ssid", "password"):
+        if wifi.get(key) is not None and not isinstance(wifi[key], (str, dict, list)):
+            check.add([*path, key], "wifi_quote", "warning")
     ssid = wifi.get("ssid")
     if isinstance(ssid, (str, int, float)) and not isinstance(ssid, bool):
         ssid = str(ssid)

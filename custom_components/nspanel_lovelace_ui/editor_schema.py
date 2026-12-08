@@ -30,6 +30,48 @@ def icon_picker() -> dict:
     return json.loads((Path(__file__).parent / "frontend" / "mdi-icons.json").read_text(encoding="utf-8"))
 
 
+def _hex(rgb565: int) -> str:
+    """The colour as the display shows it (RGB565)."""
+    red, green, blue = rgb565 >> 11 & 31, rgb565 >> 5 & 63, rgb565 & 31
+    return f"#{red << 3 | red >> 2:02x}{green << 2 | green >> 4:02x}{blue << 3 | blue >> 2:02x}"
+
+
+def item_color(item: dict, get_state, render) -> str | None:
+    """Icon colour of a card row for the preview (None: empty slot), chosen like HAEntity.render.
+
+    get_state(entity_id) returns a State or None, render(template) the result or None. The colour
+    rules themselves are the backend's (ha_colors.get_entity_color, weather.color).
+    """
+    from .backend import ha_colors, weather
+    from .backend.libs.helper import rgb_dec565, template_of
+
+    entity_id, status = item.get("entity"), item.get("status")
+    if not isinstance(entity_id, str) or entity_id in ("", "delete"):
+        return None
+    status = status if isinstance(status, str) and status else None
+    configured = item.get("color")
+    template = template_of(configured)
+    color = render(template[3:]) if template else configured
+    domain = entity_id.split(".", 1)[0]
+    if domain in ("navigate", "iText"):
+        if domain == "navigate" and status and configured is None:
+            return item_color({"entity": status}, get_state, render)
+        if isinstance(color, dict):  # state -> colour, by the status entity
+            state = get_state(status) if status else None
+            color = color.get(state.state if state else "off", color.get("off"))
+        return _hex(ha_colors.get_entity_color(domain, "off", {}, color) if color else rgb_dec565([68, 115, 158]))
+    state = get_state(status or entity_id)
+    if state is None and (domain != "service" or status):
+        return _hex(6666)  # the panel shows "not found"
+    value, attributes = (state.state, state.attributes) if state else ("", {})
+    if domain == "service":
+        domain = status.split(".", 1)[0] if status else "script"
+    if domain == "weather" and color is None:
+        sun = get_state("sun.sun")
+        return _hex(weather.color(value, weather.sun_is_down({"state": sun.state} if sun else None)))
+    return _hex(ha_colors.get_entity_color(domain, value, attributes, color))
+
+
 def default_icon(entity_id: str, state) -> str | None:
     """MDI name the panel shows for an entity row without an icon (None: no icon, e.g. delete).
 

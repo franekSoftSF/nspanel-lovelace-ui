@@ -15,7 +15,7 @@ import re
 import logging
 import babel.dates
 from .libs.icon_mapping import get_icon_char
-from .libs.helper import rgb_dec565, scale
+from .libs.helper import rgb_dec565, scale, template_of
 import time
 import threading
 import datetime
@@ -485,16 +485,6 @@ class EntitiesCard(HACard):
 
 _ICON_NAME = re.compile(r"mdi:[a-z0-9-]+")
 
-
-def template_of(text):
-    """A template from the configuration: "ha:..." or, like AppDaemon, any text with {{ }} / {% %}
-    (configurations moved from AppDaemon have no "ha:" prefix, #1477, #1318). None if not a template."""
-    if not isinstance(text, str) or not text:
-        return None
-    if text.startswith("ha:"):
-        return text
-    return "ha:" + text if ("{{" in text or "{%" in text) else None
-
 WIFI_ROW_NAMES = {"en": ("Network", "Password"), "pl": ("Sieć", "Hasło"), "de": ("Netzwerk", "Passwort")}
 
 
@@ -512,7 +502,7 @@ class QRCard(HACard):
     def _wifi_password(self):
         """Plain text, a template (ha: …), an entity state or a secret (resolved when the file was loaded)."""
         password = self.wifi.get("password")
-        if password is None and self.wifi.get("passwordEntity"):
+        if password in (None, "") and self.wifi.get("passwordEntity"):
             data = libs.home_assistant.get_entity_data(self.wifi["passwordEntity"])
             password = data.get("state") if data and data.get("state") not in ("unknown", "unavailable") else ""
         password = "" if password is None else str(password)
