@@ -119,7 +119,7 @@ The preview of a card under its form:
 
 ## Wi-Fi QR code
 
-In the card editor (the code and the password are covered in this picture):
+In the card editor (example data):
 
 ![Wi-Fi fields of the QR card](images/editor/wifi-qr.png)
 
@@ -259,6 +259,19 @@ and flash it with the **Display firmware** update entity of each panel. Building
 MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HMI/FIRMWARE.md).
 
 ## Changelog
+
+### 5.2.11
+- Card editor:
+  - the preview shows each entity's icon in the colour the panel uses (`color` as a list, `#rrggbb`,
+    `rgb()`, per state or a template; otherwise the default for the state), and follows changes at once;
+  - the QR code in the preview is no longer cut off;
+  - the Wi-Fi password field looks like the other fields;
+  - a warning when a code is longer than the 80 bytes the panel can show.
+- Wi-Fi password:
+  - numbers without quotes in `secrets.yaml` are used as written (`01234567` became `342391`, so the code
+    on the panel had a wrong password). In `panels.yaml` such a value needs quotes; the editor warns;
+  - an empty `password` next to `passwordEntity` uses the entity on the panel too.
+- A `color` template without `ha:` passes the configuration check.
 
 ### 5.2.10
 - **Tasmota:** the integration reads the Tasmota version (`Status 2`) and the Berry driver version

@@ -51,6 +51,16 @@ def rgb_dec565(rgb_color):
     return ((int(red >> 3) << 11) | (int(green >> 2) << 5) | (int(blue >> 3)))
 
 
+def template_of(text):
+    """A template from the configuration: "ha:..." or, like AppDaemon, any text with {{ }} / {% %}
+    (configurations moved from AppDaemon have no "ha:" prefix, #1477, #1318). None if not a template."""
+    if not isinstance(text, str) or not text:
+        return None
+    if text.startswith("ha:"):
+        return text
+    return "ha:" + text if ("{{" in text or "{%" in text) else None
+
+
 def convert_temperature(temp, unit):
     if unit == "fahrenheit":
         return f"{temp}°F"

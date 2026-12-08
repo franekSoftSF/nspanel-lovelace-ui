@@ -97,14 +97,18 @@ def _secret_folders(path: Path, config_dir: str | Path | None) -> list[Path]:
 
 
 def read_secrets(path: Path, config_dir: str | Path | None = None) -> dict[str, Any]:
-    """Blocking: secrets.yaml values (the nearest file wins). Never log the result."""
+    """Blocking: secrets.yaml values as text (the nearest file wins). Never log the result.
+
+    BaseLoader keeps every value as it is written: safe_load would turn an unquoted password
+    01234567 into the octal number 342391 and 12_345_678 into 12345678.
+    """
     secrets: dict[str, Any] = {}
     for folder in reversed(_secret_folders(path, config_dir)):
         file = folder / "secrets.yaml"
         if not file.is_file():
             continue
         try:
-            data = yaml.safe_load(file.read_text(encoding="utf-8"))
+            data = yaml.load(file.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)  # noqa: S506 - text only
         except (OSError, yaml.YAMLError):
             continue  # Home Assistant reports a broken secrets.yaml itself
         if isinstance(data, dict):

@@ -111,7 +111,7 @@ async def async_setup_editor(hass: HomeAssistant) -> None:
     hass.data[DATA_EDITOR] = True
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(FRONTEND_DIR), cache_headers=False)])
-    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_validate, ws_save, ws_reload, ws_yaml,
+    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_colors, ws_validate, ws_save, ws_reload, ws_yaml,
                     ws_wifi):
         websocket_api.async_register_command(hass, command)
 
@@ -216,6 +216,22 @@ def ws_default_icons(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
 
 
 @websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/editor/colors",
+                                  vol.Required("items"): [dict]})
+@callback
+def ws_colors(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Icon colours of the card preview (#rrggbb per item), by the rules the panel uses."""
+    def render(template: str) -> Any:
+        try:
+            return Template(template, hass).async_render()
+        except TemplateError:
+            return None
+
+    colors = [editor_schema.item_color(item, hass.states.get, render) for item in msg["items"][:50]]
+    connection.send_result(msg["id"], {"colors": colors})
+
+
+@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/editor/validate",
                                   vol.Required("config"): dict})
 @websocket_api.async_response
@@ -275,10 +291,18 @@ async def ws_save(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
                                        "backup": f"{entry.data[CONF_CONFIG_FILE]}.bak"})
 
 
+def _too_long(text: str) -> bool:
+    """The panel would cut this code (also known here for passwords from an entity or a secret)."""
+    return len(text.encode("utf-8")) > wifi_qr.QR_MAX_BYTES
+
+
 def _qr_svg(text: str) -> str:
     import segno  # noqa: PLC0415 - only the editor preview needs it
 
-    return segno.make(text, error="m").svg_inline(scale=5, border=2, dark="#000", light="#fff")
+    # UTF-8 like the panel (segno prefers ISO 8859-1 when it fits); omitsize: a viewBox instead of a
+    # fixed width/height, so the picture scales with its box.
+    return segno.make(text, error="m", encoding="utf-8").svg_inline(
+        scale=5, border=2, dark="#000", light="#fff", omitsize=True)
 
 
 @websocket_api.require_admin
@@ -301,7 +325,7 @@ async def ws_wifi(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
             svg = await hass.async_add_executor_job(_qr_svg, msg["text"][:2000])
         except Exception:  # noqa: BLE001
             svg = None
-        connection.send_result(msg["id"], {"svg": svg})
+        connection.send_result(msg["id"], {"svg": svg, "too_long": _too_long(msg["text"])})
         return
     wifi = msg.get("wifi") or {}
     security = wifi.get("security", "WPA")
@@ -327,7 +351,7 @@ async def ws_wifi(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     except Exception:  # noqa: BLE001 - e.g. segno missing or text too long
         svg = None
     connection.send_result(msg["id"], {"svg": svg, "source": source, "password": bool(password),
-                                       "length": len(text)})
+                                       "length": len(text), "too_long": _too_long(text)})
 
 
 @websocket_api.require_admin

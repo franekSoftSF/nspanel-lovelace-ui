@@ -43,7 +43,7 @@ const UI = {
     qrContent: "Code content", qrText: "Text / URL", qrWifiDetected: "This code is a Wi-Fi network.",
     qrUseWifi: "Edit as Wi-Fi fields", qrPreviewLabel: "QR code preview", qrScan: "Scan with your phone to check the code.",
     qrTemplate: "Templates (ha: …) are rendered on the panel only.", qrEmpty: "Enter the content of the code.",
-    qrNoPreview: "No preview available.", qrNoPassword: "No password yet: phones cannot join this network with the code.",
+    qrNoPreview: "No preview available.", qrTooLong: "Too long: the panel keeps only 80 bytes and would show a broken code.", qrNoPassword: "No password yet: phones cannot join this network with the code.",
     wifiSource: "Password from", srcText: "Typed here", srcEntity: "An entity (input_text, text, sensor)",
     srcSecret: "secrets.yaml (recommended)",
     wifiPlainWarning: "The password is stored as plain text in panels.yaml and anyone can read it from the code on the panel. To keep it out of the file, take it from secrets.yaml or an entity.",
@@ -86,7 +86,7 @@ const UI = {
     qrContent: "Zawartość kodu", qrText: "Tekst / URL", qrWifiDetected: "Ten kod to sieć Wi-Fi.",
     qrUseWifi: "Edytuj jako pola Wi-Fi", qrPreviewLabel: "Podgląd kodu QR", qrScan: "Zeskanuj telefonem, żeby sprawdzić kod.",
     qrTemplate: "Szablony (ha: …) są wyliczane dopiero na panelu.", qrEmpty: "Wpisz zawartość kodu.",
-    qrNoPreview: "Podgląd niedostępny.", qrNoPassword: "Brak hasła: telefon nie połączy się z siecią przez ten kod.",
+    qrNoPreview: "Podgląd niedostępny.", qrTooLong: "Za długi: panel mieści tylko 80 bajtów i pokaże uszkodzony kod.", qrNoPassword: "Brak hasła: telefon nie połączy się z siecią przez ten kod.",
     wifiSource: "Hasło z", srcText: "Wpisane tutaj", srcEntity: "Encji (input_text, text, sensor)",
     srcSecret: "secrets.yaml (zalecane)",
     wifiPlainWarning: "Hasło zapisuje się jawnym tekstem w panels.yaml i każdy może je odczytać z kodu na panelu. Żeby nie trzymać go w pliku, pobierz je z secrets.yaml albo z encji.",
@@ -222,7 +222,7 @@ class NSPanelCardEditor extends HTMLElement {
     this._updateStatus();
     this._scheduleValidate();
     if (render) this._render();
-    else this._updateQr();
+    else { this._updateQr(); this._updateColors(); }
   }
 
   // --- data ------------------------------------------------------------------------------------
@@ -623,11 +623,27 @@ class NSPanelCardEditor extends HTMLElement {
         else if (text && !text.startsWith("ha:")) result = await this.ws("wifi", { text });
         else note = text ? "qrTemplate" : "qrEmpty";
       } catch (err) { note = "qrNoPreview"; }
+      if (result?.too_long) note = "qrTooLong";
       if (result && !result.svg) note = "qrNoPreview";
       if (result && wifi && (wifi.security || "WPA") !== "nopass" && !result.password) note = "qrNoPassword";
       targets.forEach((el) => { el.innerHTML = result?.svg || '<ha-icon icon="mdi:qrcode"></ha-icon>'; el.classList.toggle("empty-qr", !result?.svg); });
       if (caption) { caption.textContent = this.t(note); caption.classList.toggle("warn", note !== "qrScan"); }
     }, 300);
+  }
+
+  /** Icon colours of the card preview, from the server: the same rules as on the panel. */
+  _updateColors() {
+    clearTimeout(this._colorTimer);
+    this._colorTimer = setTimeout(async () => {
+      const card = this._config ? (this._panelConf?.[this._section] || [])[this._cardIndex] : null;
+      const icons = [...this.shadowRoot.querySelectorAll("[data-color-of]")];
+      if (!icons.length || !Array.isArray(card?.entities)) return;
+      const items = card.entities.map((item) => (item && typeof item === "object" && !Array.isArray(item)
+        ? { entity: item.entity, color: item.color, status: item.status } : {}));
+      let colors;
+      try { colors = (await this.ws("colors", { items })).colors; } catch (err) { return; }
+      icons.forEach((el) => { el.style.color = colors[Number(el.dataset.colorOf)] || ""; });
+    }, 150);
   }
 
   _itemsHtml(path, items, context) {
@@ -811,7 +827,7 @@ class NSPanelCardEditor extends HTMLElement {
   }
 
   _previewHtml(card) {
-    const rows = (Array.isArray(card.entities) ? card.entities : []).slice(0, card.type === "cardGrid" ? 6 : 4).map((item) => {
+    const rows = (Array.isArray(card.entities) ? card.entities : []).slice(0, card.type === "cardGrid" ? 6 : 4).map((item, index) => {
       const entity = typeof item?.entity === "string" ? item.entity : "";
       const state = this._hass.states[entity];
       let name = item?.name || state?.attributes?.friendly_name || entity;
@@ -820,7 +836,7 @@ class NSPanelCardEditor extends HTMLElement {
       if (entity === "delete") return `<div class="p-row empty"></div>`;
       const own = typeof item?.icon === "string" && item.icon ? item.icon : "";
       const icon = this._iconPreview(own, this._defaultIcons?.get(entity)).replace("mdi:shape-plus-outline", "mdi:checkbox-blank-circle-outline");
-      return `<div class="p-row"><span class="p-icon"><ha-icon icon="${esc(icon)}" ${own ? `data-own-icon="${esc(own)}"` : `data-default-icon-for="${esc(entity)}"`}></ha-icon></span><span class="p-name">${esc(typeof name === "string" ? name : "")}</span><span class="p-state">${esc(state ? state.state : "")}</span></div>`;
+      return `<div class="p-row"><span class="p-icon" data-color-of="${index}"><ha-icon icon="${esc(icon)}" ${own ? `data-own-icon="${esc(own)}"` : `data-default-icon-for="${esc(entity)}"`}></ha-icon></span><span class="p-name">${esc(typeof name === "string" ? name : "")}</span><span class="p-state">${esc(state ? state.state : "")}</span></div>`;
     }).join("");
     const main = card.entity ? this._hass.states[card.entity] : null;
     // Wi-Fi: the panel shows the network (and the password, if chosen) when the card has no entities.
@@ -1178,7 +1194,7 @@ class NSPanelCardEditor extends HTMLElement {
         if (option) this._setIconValue(el, option.dataset.name);
       });
     });
-    if (this._config) { this._fillDatalists(); this._loadDefaultIcons(); this._updateQr(); }
+    if (this._config) { this._fillDatalists(); this._loadDefaultIcons(); this._updateQr(); this._updateColors(); }
     // Icon names of the panel font: unknown icons show what the panel shows (alert-circle-outline).
     if (root.querySelector("input[data-icons]")) {
       this._iconData().then(() => {
@@ -1659,7 +1675,7 @@ ol { list-style: none; margin: 0; padding: 0; }
 .field.wide { grid-column: 1 / -1; }
 .field > label, .field > .label, fieldset legend { font-size: 13px; color: var(--secondary-text-color); font-weight: 500; }
 .req { color: var(--error-color); }
-input[type=text], input[type=number], select, textarea { font: inherit; width: 100%; padding: 8px 10px; border-radius: 6px;
+input[type=text], input[type=number], input[type=password], input[type=search], select, textarea { font: inherit; width: 100%; padding: 8px 10px; border-radius: 6px;
   border: 1px solid var(--input-outlined-idle-border-color, var(--divider-color)); background: var(--input-fill-color, var(--secondary-background-color));
   color: var(--primary-text-color); min-height: 40px; }
 textarea { resize: vertical; font-family: var(--ha-font-family-code, monospace); font-size: 13px; }
@@ -1722,7 +1738,7 @@ dialog.icon-dialog[open] { display: flex; flex-direction: column; }
 .ip-search { flex: 2 1 260px; display: flex; align-items: center; gap: 6px; padding-left: 10px; border-radius: 6px;
   border: 1px solid var(--input-outlined-idle-border-color, var(--divider-color)); background: var(--input-fill-color, var(--secondary-background-color)); }
 .ip-search ha-icon { color: var(--secondary-text-color); }
-.ip-search input { border: 0; background: none; padding-left: 0; }
+.ip-search input[type=search] { border: 0; background: none; padding-left: 0; }
 .ip-search:focus-within { outline: 2px solid var(--primary-color); outline-offset: 1px; }
 .ip-search input:focus-visible { outline: none; }
 .ip-tools select { flex: 1 1 200px; width: auto; }
@@ -1770,7 +1786,7 @@ fieldset.items { border: 1px solid var(--divider-color); border-radius: var(--ra
 .grid-screen .p-body { display: grid; grid-template-columns: repeat(3, 1fr); }
 .p-row { display: flex; align-items: center; gap: 10px; font-size: 15px; min-height: 28px; }
 .grid-screen .p-row { flex-direction: column; justify-content: center; font-size: 12px; text-align: center; }
-.p-icon { color: #4fc3f7; width: 26px; display: inline-flex; justify-content: center; }
+.p-icon { color: #44739e; width: 26px; display: inline-flex; justify-content: center; }
 .p-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .p-state { color: #bbb; }
 .grid-screen .p-state { display: none; }
 .p-big { text-align: center; font-size: 22px; display: flex; flex-direction: column; } .p-big small { color: #bbb; font-size: 14px; }
