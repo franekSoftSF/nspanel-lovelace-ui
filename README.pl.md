@@ -45,6 +45,8 @@ Material Design Icons 7 i kolorowymi obrazkami pogody.
   prawdziwego panelu.
 - Testy z `pytest-homeassistant` (213 testów, Home Assistant 2026.12), dokumentacja po angielsku i po polsku.
 
+![Edytor kart w Home Assistant](images/editor/cards.png)
+
 ## Firmware ekranu: tylko model EU
 
 Firmware ekranu 55 z tego forka jest zbudowane **tylko dla modelu EU** (NX4832F035, 3,5", poziomo).

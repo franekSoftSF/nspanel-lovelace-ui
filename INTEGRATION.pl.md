@@ -80,6 +80,8 @@ Menu boczne → **NSPanel** (tylko administratorzy). Edytor pracuje bezpośredni
 integracja (`nspanel_lovelace_ui/panels.yaml` albo plik wybrany przy konfiguracji) – otwiera się też,
 gdy plik jest błędny, żeby można go było w nim poprawić.
 
+![Edytor kart: karta encji](images/editor/cards.png)
+
 - **Panele i sekcje:** karty, ukryte karty, wygaszacz, ustawienia panelu, opcje globalne i cały plik jako
   YAML. Formularze dla każdego typu karty, który integracja potrafi pokazać: encje, siatka, kod QR,
   przepływ energii, odtwarzacz, termostat, alarm, odblokowanie (PIN), wykres słupkowy i wykres liniowy.
@@ -111,7 +113,17 @@ gdy plik jest błędny, żeby można go było w nim poprawić.
 - **Cofnij / ponów** (Ctrl+Z / Ctrl+Y), **wczytaj z pliku**, prosty podgląd karty.
 - Po angielsku i po polsku (według języka Home Assistant), motyw jasny i ciemny, układ na telefon.
 
+Podgląd karty pod formularzem:
+
+![Podgląd karty w edytorze](images/editor/preview.png)
+
 ## Kod QR Wi-Fi
+
+W edytorze kart (kod i hasło są na tym obrazku zakryte):
+
+![Pola Wi-Fi karty QR](images/editor/wifi-qr.png)
+
+W `panels.yaml`:
 
 ```yaml
 - type: cardQR
