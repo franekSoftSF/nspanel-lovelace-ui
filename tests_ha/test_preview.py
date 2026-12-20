@@ -310,3 +310,101 @@ def test_layout_is_generated_from_the_display_project() -> None:
         pages = module.build()[model]["pages"]
         assert sum(key.startswith("tEntity") for key in pages["cardEntities"]) == rows
         assert sum(key.startswith("tEntity") for key in pages["cardGrid"]) == 6
+
+
+# --- live preview -------------------------------------------------------------------------------
+
+async def _subscribe(client, config: dict, section: str = "cards", index: int = 0, number: int = 1) -> dict:
+    await client.send_json({"id": number, "type": f"{DOMAIN}/editor/preview_subscribe", "config": config,
+                            "panel": "hall", "section": section, "index": index})
+    assert (await client.receive_json())["success"]
+    return (await client.receive_json())["event"]
+
+
+async def _message(client, timeout: float = 3) -> dict | None:
+    import asyncio
+
+    try:
+        return await asyncio.wait_for(client.receive_json(), timeout)
+    except TimeoutError:
+        return None
+
+
+async def _next(client, timeout: float = 3) -> dict | None:
+    message = await _message(client, timeout)
+    return None if message is None else message["event"]
+
+
+async def test_live_preview_follows_the_entities_it_uses(hass: HomeAssistant, mqtt_mock, panels_file: Path,
+                                                         hass_ws_client) -> None:
+    """Entities of the card, of its templates and the status entity; not other entities."""
+    entry = await _setup(hass, mqtt_mock)
+    for entity, state in (("script.evening_mode", "off"), ("vacuum.living_room", "docked"), ("light.desk", "off"),
+                          ("sensor.other", "1")):
+        hass.states.async_set(entity, state)
+    client = await hass_ws_client(hass)
+    config = _config(cards=[{"type": "cardGrid", "title": "T", "entities": [
+        {"entity": "script.evening_mode", "status": "vacuum.living_room",
+         "name": "{{ 'Pause' if is_state('vacuum.living_room', 'cleaning') else 'Start' }}"},
+        {"entity": "light.desk", "color": "{{ [255, 0, 0] if states('sensor.used_by_template') == 'x' else [0, 0, 255] }}"}]}])
+    first = await _subscribe(client, config)
+    assert first["items"][0]["name"] == "Start"
+    assert "{{" not in json.dumps(first)
+
+    hass.states.async_set("vacuum.living_room", "cleaning")
+    assert (await _next(client))["items"][0]["name"] == "Pause"
+    hass.states.async_set("sensor.used_by_template", "x")
+    assert (await _next(client))["items"][1]["color"] == editor_schema._hex(rgb_dec565([255, 0, 0]))
+    hass.states.async_set("light.desk", "on")
+    assert (await _next(client))["items"][1]["kind"] == "light"
+    hass.states.async_set("sensor.other", "2")
+    assert await _next(client, 1.5) is None
+
+    await client.send_json({"id": 2, "type": "unsubscribe_events", "subscription": 1})
+    assert (await client.receive_json())["success"]
+    hass.states.async_set("vacuum.living_room", "docked")
+    assert await _next(client, 1.5) is None
+    await _unload(hass, entry)
+
+
+async def test_live_preview_limits_the_rate(hass: HomeAssistant, mqtt_mock, panels_file: Path, hass_ws_client) -> None:
+    import asyncio
+
+    entry = await _setup(hass, mqtt_mock)
+    hass.states.async_set("sensor.counter", "0")
+    client = await hass_ws_client(hass)
+    await _subscribe(client, _config(cards=[{"type": "cardEntities", "title": "T", "entities": [
+        {"entity": "sensor.counter"}]}]))
+    for value in range(1, 21):
+        hass.states.async_set("sensor.counter", str(value))
+        await asyncio.sleep(0.02)
+    models = []
+    while (model := await _next(client, 1.5)) is not None:
+        models.append(model)
+    assert 1 <= len(models) <= 3
+    assert models[-1]["items"][0]["value"].strip() == "20"  # the last state wins
+    await _unload(hass, entry)
+
+
+async def test_live_preview_follows_the_clock(hass: HomeAssistant, mqtt_mock, panels_file: Path, hass_ws_client) -> None:
+    """The screensaver and templates with now() are sent again each minute; other cards are not."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant.common import async_fire_time_changed
+
+    entry = await _setup(hass, mqtt_mock)
+    hass.states.async_set("sensor.counter", "1")
+    client = await hass_ws_client(hass)
+    config = _config(cards=[
+        {"type": "cardEntities", "title": "T", "entities": [{"entity": "iText.clock", "name": "{{ now().minute }}"}]},
+        {"type": "cardEntities", "title": "S", "entities": [{"entity": "sensor.counter"}]}])
+    await _subscribe(client, config, number=1)
+    await _subscribe(client, config, index=1, number=2)
+    await _subscribe(client, config, "screensaver", number=3)
+    async_fire_time_changed(hass, dt_util.utcnow().replace(second=0, microsecond=0) + timedelta(minutes=1))
+    ids = set()
+    while (message := await _message(client, 1.5)) is not None:
+        ids.add(message["id"])
+    assert ids == {1, 3}
+    await _unload(hass, entry)

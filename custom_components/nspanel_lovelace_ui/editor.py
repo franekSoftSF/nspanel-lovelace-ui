@@ -22,6 +22,12 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import TemplateError
+from homeassistant.helpers.event import (
+    TrackStates,
+    async_call_later,
+    async_track_state_change_filtered,
+    async_track_utc_time_change,
+)
 from homeassistant.helpers.template import Template
 
 from . import editor_schema, preview
@@ -40,6 +46,7 @@ DATA_EDITOR = f"{DOMAIN}_editor"
 PREVIEW_REQUEST = {vol.Required("config"): dict, vol.Required("panel"): str,
                    vol.Required("section"): vol.In(["cards", "hiddenCards", "screensaver"]),
                    vol.Optional("index", default=0): int}
+LIVE_INTERVAL = 0.5  # seconds between two models of a live preview
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -117,7 +124,7 @@ async def async_setup_editor(hass: HomeAssistant) -> None:
     hass.data[DATA_EDITOR] = True
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(FRONTEND_DIR), cache_headers=False)])
-    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_layout, ws_preview, ws_validate, ws_save, ws_reload, ws_yaml,
+    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_layout, ws_preview, ws_preview_subscribe, ws_validate, ws_save, ws_reload, ws_yaml,
                     ws_wifi):
         websocket_api.async_register_command(hass, command)
 
@@ -229,14 +236,16 @@ async def ws_layout(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     connection.send_result(msg["id"], await hass.async_add_executor_job(editor_schema.panel_layout))
 
 
-async def _preview(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, Any]:
+async def _preview(hass: HomeAssistant, msg: dict[str, Any],
+                   source: preview.PreviewSource | None = None) -> dict[str, Any]:
     """Model of one card for the preview; templates are results here, never code."""
     config, section, index = msg["config"], msg["section"], msg["index"]
     secrets = await _secrets(hass)
     await hass.async_add_executor_job(preview.warm_up, preview.locale_of(config, msg["panel"]))
     path = ["nspanels", msg["panel"], section] + ([index] if section != "screensaver" else [])
     try:
-        model, _, code = preview.build_model(hass, config, msg["panel"], section, index, secrets=secrets)
+        model, _, code = preview.build_model(hass, config, msg["panel"], section, index, secrets=secrets,
+                                             source=source)
     except Exception as err:  # noqa: BLE001 - a half-edited card must not break the editor
         _LOGGER.debug("Preview failed", exc_info=True)
         return {"layout": "failed", "items": [], "templates": [], "issues": [], "detail": f"{type(err).__name__}: {err}"}
@@ -247,6 +256,87 @@ async def _preview(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, Any]:
                                            {"detail": row["detail"]}).as_dict()
                        for row in model["templates"] if "error" in row]
     return model
+
+
+class LivePreview:
+    """Sends the preview again when something it shows changes: a used entity, or the time.
+
+    At most one model per LIVE_INTERVAL seconds, the last state wins.
+    """
+
+    def __init__(self, hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+        self.hass, self.connection, self.msg = hass, connection, msg
+        self._states = None  # listener of the used entities
+        self._clock = None  # listener of the minute, while something shows the time
+        self._later = None  # a delayed refresh (rate limit)
+        self._last = 0.0
+        self._running = False
+        self._stopped = False
+
+    async def refresh(self) -> None:
+        if self._stopped:
+            return
+        self._running, self._last = True, self.hass.loop.time()
+        try:
+            source = preview.PreviewSource(self.hass)
+            model = await _preview(self.hass, self.msg, source)
+            if self._stopped:
+                return
+            self.connection.send_message(websocket_api.event_message(self.msg["id"], model))
+            self._follow(source)
+        finally:
+            self._running = False
+
+    @callback
+    def _follow(self, source: preview.PreviewSource) -> None:
+        entities = {entity for entity in source.entities if isinstance(entity, str) and "." in entity}
+        track = TrackStates(source.all_states, entities, source.domains)
+        if self._states is None:
+            self._states = async_track_state_change_filtered(self.hass, track, self._changed)
+        else:
+            self._states.async_update_listeners(track)
+        clock = source.has_time or self.msg["section"] == "screensaver"
+        if clock and self._clock is None:
+            self._clock = async_track_utc_time_change(self.hass, self._changed, second=0)
+        elif not clock and self._clock is not None:
+            self._clock()
+            self._clock = None
+
+    @callback
+    def _changed(self, *_args: Any) -> None:
+        if self._later is not None or self._stopped:
+            return  # one is already waiting and will read the newest states
+        delay = max(0.0, self._last + LIVE_INTERVAL - self.hass.loop.time())
+        self._later = async_call_later(self.hass, delay, self._run)
+
+    @callback
+    def _run(self, _now: Any) -> None:
+        self._later = None
+        if self._running:
+            self._changed()
+            return
+        self.hass.async_create_background_task(self.refresh(), "nspanel_lovelace_ui live preview")
+
+    @callback
+    def stop(self) -> None:
+        self._stopped = True
+        for cancel in (self._later, self._clock):
+            if cancel is not None:
+                cancel()
+        if self._states is not None:
+            self._states.async_remove()
+        self._later = self._clock = self._states = None
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/editor/preview_subscribe", **PREVIEW_REQUEST})
+@websocket_api.async_response
+async def ws_preview_subscribe(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """The preview as a subscription: a new model whenever what it shows changes."""
+    live = LivePreview(hass, connection, msg)
+    connection.subscriptions[msg["id"]] = live.stop
+    connection.send_result(msg["id"])
+    await live.refresh()
 
 
 @websocket_api.require_admin

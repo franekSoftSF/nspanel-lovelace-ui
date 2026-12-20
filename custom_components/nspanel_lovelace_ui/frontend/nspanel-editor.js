@@ -27,7 +27,7 @@ const UI = {
     comments: "The file contains comments. Saving from the editor removes them (the previous file is kept as .bak).",
     parseError: "The file cannot be read: {error}. Fix it in the YAML tab.",
     yamlHelp: "The whole file. Apply the YAML to check it and edit it in the forms again.",
-    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", previewFailed: "The preview is not available.", previewOverflow: "The screen shows {max}; {n} more do not fit.", noCards: "No cards yet.",
+    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", previewFailed: "The preview is not available.", previewOffline: "No connection to Home Assistant. The preview resumes by itself.", previewOverflow: "The screen shows {max}; {n} more do not fit.", noCards: "No cards yet.",
     none: "—", value: "Value", time: "Time", addRow: "Add row",
     removeRow: "Remove", useSchedule: "Different brightness by time", item: "Entity", inherited: "inherited: {value}",
     notConfigured: "The integration is not set up yet.", loading: "Loading…", type: "Card type",
@@ -70,7 +70,7 @@ const UI = {
     comments: "Plik zawiera komentarze. Zapis z edytora je usunie (poprzedni plik zostaje jako .bak).",
     parseError: "Nie da się odczytać pliku: {error}. Popraw go w zakładce YAML.",
     yamlHelp: "Cały plik. Zastosuj YAML, żeby go sprawdzić i dalej edytować w formularzach.",
-    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", previewFailed: "Nie da się pokazać podglądu.", previewOverflow: "Na ekranie mieści się {max}; nie widać jeszcze: {n}.", noCards: "Brak kart.",
+    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", previewFailed: "Nie da się pokazać podglądu.", previewOffline: "Brak połączenia z Home Assistant. Podgląd wznowi się sam.", previewOverflow: "Na ekranie mieści się {max}; nie widać jeszcze: {n}.", noCards: "Brak kart.",
     none: "—", value: "Wartość", time: "Godzina", addRow: "Dodaj wiersz",
     removeRow: "Usuń", useSchedule: "Inna jasność zależnie od godziny", item: "Encja", inherited: "dziedziczone: {value}",
     notConfigured: "Integracja nie jest jeszcze skonfigurowana.", loading: "Wczytywanie…", type: "Typ karty",
@@ -211,7 +211,12 @@ class NSPanelCardEditor extends HTMLElement {
   set route(value) { this._route = value; }
 
   connectedCallback() { window.addEventListener("beforeunload", this._beforeUnload); this._render(); }
-  disconnectedCallback() { window.removeEventListener("beforeunload", this._beforeUnload); }
+  disconnectedCallback() {
+    window.removeEventListener("beforeunload", this._beforeUnload);
+    clearTimeout(this._previewTimer);
+    this._previewKey = undefined;
+    this._stopPreview();
+  }
 
   // --- helpers ---------------------------------------------------------------------------------
   get _lang() { return (this._hass?.language || "en").startsWith("pl") ? "pl" : "en"; }
@@ -681,18 +686,46 @@ class NSPanelCardEditor extends HTMLElement {
     const target = this._previewTarget;
     const key = JSON.stringify(target);
     if (key !== this._previewKey) { this._previewKey = key; this._previewModel = null; this._previewIssues = []; }
-    if (!target) return;
+    if (!target) { this._stopPreview(); return; }
     this._drawPreview();
-    this._previewTimer = setTimeout(async () => {
-      const request = (this._previewRequest = (this._previewRequest || 0) + 1);
-      let model;
-      try {
-        if (!this._layout) this._layout = await this.ws("layout");
-        model = await this.ws("preview", { config: this._config, ...target });
-      } catch (err) { model = { layout: "failed", items: [], templates: [], issues: [], detail: err.message || String(err) }; }
-      if (request !== this._previewRequest || key !== this._previewKey) return; // a newer one is on its way
-      this._setPreview(model);
-    }, 150);
+    const config = key + JSON.stringify(this._config);
+    if (config === this._previewConfig && this._previewUnsubscribe) return; // already live for this content
+    this._previewConfig = config;
+    this._previewTimer = setTimeout(() => this._subscribePreview(target, key), 150);
+  }
+
+  /**
+   * Live preview: the server sends a new model when an entity the card uses changes (or the minute,
+   * for the time). One subscription at a time; a change in the editor replaces it.
+   */
+  async _subscribePreview(target, key) {
+    this._stopPreview();
+    const request = (this._previewRequest = (this._previewRequest || 0) + 1);
+    const current = () => request === this._previewRequest && key === this._previewKey;
+    this._watchConnection();
+    try {
+      if (!this._layout) this._layout = await this.ws("layout");
+      const unsubscribe = await this._hass.connection.subscribeMessage((model) => { if (current()) this._setPreview(model); },
+        { type: `${DOMAIN}/editor/preview_subscribe`, config: clone(this._config), ...target });
+      if (current()) this._previewUnsubscribe = unsubscribe; else unsubscribe();
+    } catch (err) {
+      if (current()) this._setPreview({ layout: "failed", items: [], templates: [], issues: [], detail: err.message || String(err) });
+    }
+  }
+
+  _stopPreview() {
+    const unsubscribe = this._previewUnsubscribe;
+    this._previewUnsubscribe = null;
+    if (unsubscribe) unsubscribe().catch(() => {}); // the connection may be gone already
+  }
+
+  /** Lost connection: say so at the preview; Home Assistant's connection subscribes again by itself. */
+  _watchConnection() {
+    const connection = this._hass?.connection;
+    if (!connection || connection === this._watchedConnection) return;
+    this._watchedConnection = connection;
+    connection.addEventListener("disconnected", () => { this._offline = true; this._drawPreview(); });
+    connection.addEventListener("ready", () => { this._offline = false; this._drawPreview(); });
   }
 
   _setPreview(model) {
@@ -715,7 +748,7 @@ class NSPanelCardEditor extends HTMLElement {
     const layout = this._layout[model.model] || this._layout.eu;
     const page = layout.pages[model.layout];
     const portrait = layout.size[1] > layout.size[0];
-    const notes = [];
+    const notes = this._offline ? [this.t("previewOffline")] : [];
     let body;
     if (page) {
       const draw = new PanelDrawing(layout, page);
@@ -725,7 +758,7 @@ class NSPanelCardEditor extends HTMLElement {
       if (slots && model.items.length > slots) notes.push(this.t("previewOverflow", { n: model.items.length - slots, max: slots }));
       body = draw.html;
     } else body = this._drawList(model);
-    root.innerHTML = `<div class="screen ${portrait ? "portrait" : ""} ${page ? "" : "flow"}" aria-hidden="true"
+    root.innerHTML = `<div class="screen ${portrait ? "portrait" : ""} ${page ? "" : "flow"} ${this._offline ? "offline" : ""}" aria-hidden="true"
         style="aspect-ratio:${layout.size.join("/")};background:${model.theme?.background || model.background || "#000"}">${body}</div>
       ${notes.map((text) => `<p class="note"><ha-icon icon="mdi:information-outline"></ha-icon><span>${esc(text)}</span></p>`).join("")}`;
     const scan = this.shadowRoot.querySelector(".qr-scan");
@@ -1919,6 +1952,7 @@ fieldset.items { border: 1px solid var(--divider-color); border-radius: var(--ra
 .p-slider::before { content: ""; position: absolute; left: 0; right: 0; height: 8%; min-height: 3px; background: #555; }
 .p-slider i { position: relative; height: 8%; min-height: 3px; background: #03a9f4; }
 .p-qr { justify-content: center; background: #fff; --mdc-icon-size: 60cqw; color: #333; } .p-qr svg { width: 100%; height: 100%; display: block; }
+.screen.offline { opacity: .5; }
 .p-failed { text-align: center; color: #bbb; padding: 16px; }
 .screen.flow { display: flex; flex-direction: column; gap: 8px; padding: 0; }
 .p-title { text-align: center; font-size: 18px; margin-top: 12px; }

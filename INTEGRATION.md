@@ -128,8 +128,11 @@ sends it to the panel, so the preview shows what the panel would show now, with 
   panel uses the default there, and so does the preview;
 - a Wi-Fi password is never sent to the browser (the code comes as a picture, the row as dots).
 
-The preview follows changes in the editor. It does not yet follow state changes in Home Assistant by
-itself: select the card again to refresh it.
+The preview is live: it changes with the editor and whenever an entity it shows changes in Home
+Assistant – entities of the card, `status` entities and entities read by its templates (also all
+states of a domain, `states.light`). Templates with the time (`now()`) and the screensaver follow the
+clock each minute. At most two updates a second, the newest state wins. When the connection to Home
+Assistant is lost the preview says so and resumes by itself.
 
 ![Card preview in the editor](images/editor/preview.png)
 
@@ -275,6 +278,10 @@ and flash it with the **Display firmware** update entity of each panel. Building
 MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HMI/FIRMWARE.md).
 
 ## Changelog
+
+### 5.2.13
+- Card editor: the [preview](#preview) is live – it follows the entities the card and its templates use
+  and the clock (at most two updates a second), says when the connection is lost and resumes by itself.
 
 ### 5.2.12
 - Card editor: the [preview](#preview) is rendered by Home Assistant like for the panel – template

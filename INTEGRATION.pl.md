@@ -128,8 +128,11 @@ panelu, więc podgląd pokazuje to, co panel pokazałby teraz, razem z niezapisa
   polu; panel użyje tam wartości domyślnej, podgląd też;
 - hasło Wi-Fi nigdy nie trafia do przeglądarki (kod przychodzi jako obraz, wiersz jako kropki).
 
-Podgląd reaguje na zmiany w edytorze. Na zmiany stanów w Home Assistant jeszcze nie reaguje sam:
-wybierz kartę jeszcze raz, żeby go odświeżyć.
+Podgląd działa na żywo: zmienia się razem z edytorem i przy każdej zmianie encji, którą pokazuje, w
+Home Assistant – encji karty, encji `status` i encji odczytanych przez szablony (także wszystkich stanów
+domeny, `states.light`). Szablony z czasem (`now()`) i wygaszacz zmieniają się co minutę. Najwyżej dwie
+aktualizacje na sekundę, wygrywa najnowszy stan. Po utracie połączenia z Home Assistant podgląd o tym
+mówi i wznawia się sam.
 
 ![Podgląd karty w edytorze](images/editor/preview.png)
 
@@ -273,6 +276,10 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.13
+- Edytor kart: [podgląd](#podgląd) działa na żywo – śledzi encje używane przez kartę i jej szablony oraz
+  zegar (najwyżej dwie aktualizacje na sekundę), mówi o utracie połączenia i wznawia się sam.
 
 ### 5.2.12
 - Edytor kart: [podgląd](#podgląd) wylicza Home Assistant tak jak dla panelu – wyniki szablonów zamiast

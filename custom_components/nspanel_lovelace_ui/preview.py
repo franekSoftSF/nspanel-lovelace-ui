@@ -70,6 +70,9 @@ class PreviewSource:
         self.entities: set[str] = set()  # read by the card or by one of its templates
         self.results: dict[str, Any] = {}  # template (without ha:) -> result
         self.errors: dict[str, str] = {}  # template -> message
+        self.domains: set[str] = set()  # a template read all states of these domains
+        self.all_states = False  # a template read all states
+        self.has_time = False  # a template result depends on the time (now(), today_at, ...)
 
     def get_entity_data(self, entity_id: str) -> dict[str, Any] | None:
         if not isinstance(entity_id, str):
@@ -89,6 +92,9 @@ class PreviewSource:
         try:
             info = Template(text, self.hass).async_render_to_info()
             self.entities |= info.entities
+            self.domains |= info.domains | info.domains_lifecycle
+            self.all_states |= info.all_states or info.all_states_lifecycle
+            self.has_time |= info.has_time
             result = info.result()
         except TemplateError as err:
             self.errors[text] = str(err)
