@@ -136,6 +136,25 @@ Assistant is lost the preview says so and resumes by itself.
 
 ![Card preview in the editor](images/editor/preview.png)
 
+### Simulation
+
+**Simulation** above the preview shows the card with other states, without touching Home Assistant:
+the states exist only in the preview, nothing is run (also no scripts) or changed, and nothing is saved
+to the file. Useful for a card that changes with a state you cannot easily cause (a vacuum cleaning, an
+alarm triggered, a running script).
+
+- The list has the entities of the card and its `status` entities, the entities its templates read,
+  entity IDs written in its templates (also in a branch that did not run) that exist in Home Assistant,
+  and the entities you add. It is found again after each change of the card.
+- States to choose from by domain: on/off (script, automation, switch, light, input_boolean,
+  binary_sensor, …), the options of a select, the HVAC modes of a climate entity, the standard states
+  of a cover, media player, timer, lock, vacuum, alarm panel, person and weather, *now* for scenes and
+  buttons (last used); a slider for number and input_number. Always also `unknown`, `unavailable` and
+  your own value.
+- Attributes can be changed as JSON (for example `brightness` of a light).
+- **Template results** lists the result of each template of the card, with a colour sample for colours.
+- Entities you do not simulate stay live.
+
 ## Wi-Fi QR code
 
 In the card editor (example data):
@@ -278,6 +297,11 @@ and flash it with the **Display firmware** update entity of each panel. Building
 MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HMI/FIRMWARE.md).
 
 ## Changelog
+
+### 5.2.14
+- Card editor: [simulation](#simulation) of states in the preview – entities of the card, of its
+  templates and added by hand, states proposed by domain, attributes, template results with colour
+  samples. Nothing in Home Assistant is run or changed.
 
 ### 5.2.13
 - Card editor: the [preview](#preview) is live – it follows the entities the card and its templates use

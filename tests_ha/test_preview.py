@@ -105,6 +105,7 @@ def test_every_text_like_input_is_styled() -> None:
     used = set(re.findall(r'<input type="(\w+)"', source)) - {"checkbox", "radio", "range", "color"}
     rule = next(line for line in source.splitlines() if line.startswith("input[type=text],"))
     assert used == set(re.findall(r"input\[type=(\w+)\]", rule))
+    assert all("type=" in tag for tag in re.findall(r"<input\b[^>]*", source))  # unstyled without a type
 
 
 @pytest.mark.parametrize("password", ["01234567", "12_345_678", "12345678", "0x1234567", "1:30:00:00", "zażółć#1", "true"])
@@ -407,4 +408,120 @@ async def test_live_preview_follows_the_clock(hass: HomeAssistant, mqtt_mock, pa
     while (message := await _message(client, 1.5)) is not None:
         ids.add(message["id"])
     assert ids == {1, 3}
+    await _unload(hass, entry)
+
+
+# --- simulation ---------------------------------------------------------------------------------
+
+def _simulate(hass: HomeAssistant, config: dict, simulation: dict | None = None, extra: list | None = None,
+              section: str = "cards", index: int = 0) -> dict:
+    source = preview.PreviewSource(hass, simulation)
+    return preview.build_model(hass, config, "hall", section, index, source=source, extra=extra or [])[0]
+
+
+SIM_CARD = {"type": "cardGrid", "title": "T", "entities": [
+    {"entity": "script.evening_mode", "status": "vacuum.living_room",
+     "name": "{{ 'Pause' if is_state('vacuum.living_room', 'cleaning') else 'Start' }}",
+     "color": "{{ [255, 180, 0] if states.vacuum | selectattr('state', 'eq', 'cleaning') | list else [0, 200, 80] }}"},
+    {"entity": "light.desk", "name": "{{ state_attr('light.desk', 'brightness') or 'off' }}"},
+    {"entity": "iText.x", "name": "{{ 'Mode ' ~ states('input_select.house_mode') if false else 'x' }}"
+                                 "{{ states('sensor.not_in_ha') if false else '' }}"}]}
+
+
+def _sim_states(hass: HomeAssistant) -> None:
+    hass.states.async_set("script.evening_mode", "off", {"friendly_name": "Evening mode"})
+    hass.states.async_set("vacuum.living_room", "docked")
+    hass.states.async_set("light.desk", "off")
+    hass.states.async_set("input_select.house_mode", "Home", {"options": ["Home", "Away", "Night"]})
+    hass.states.async_set("input_number.level", "20", {"min": 0, "max": 50, "step": 5})
+    hass.states.async_set("climate.room", "heat", {"hvac_modes": ["off", "heat", "auto"]})
+    hass.states.async_set("sensor.power", "120.5", {"unit_of_measurement": "W"})
+    hass.states.async_set("scene.movie", "2026-12-20T10:00:00+00:00")
+
+
+async def test_simulation_changes_only_the_preview(hass: HomeAssistant) -> None:
+    from homeassistant.const import EVENT_CALL_SERVICE
+
+    _sim_states(hass)
+    calls = []
+    hass.bus.async_listen(EVENT_CALL_SERVICE, calls.append)
+    await hass.async_add_executor_job(preview.warm_up, "pl_PL")
+    config = _config(cards=[SIM_CARD])
+    real = _simulate(hass, config)
+    assert real["items"][0]["name"] == "Start"
+    simulated = _simulate(hass, config, {"vacuum.living_room": {"state": "cleaning"},
+                                         "light.desk": {"state": "on", "attributes": {"brightness": 128}},
+                                         "script.evening_mode": {"state": "on"}})
+    assert simulated["items"][0]["name"] == "Pause"
+    assert simulated["items"][1]["name"] == "128"
+    colours = {tuple(row["path"]): row.get("swatch") for row in simulated["templates"]}
+    assert colours[("entities", 0, "color")] == "#ffb400"  # states.vacuum sees the simulated state
+    assert {row["entity"]: row["simulated"] for row in simulated["simulation"]}["vacuum.living_room"] is True
+    await hass.async_block_till_done()
+    assert hass.states.get("vacuum.living_room").state == "docked"
+    assert hass.states.get("script.evening_mode").state == "off"
+    assert hass.states.get("light.desk").attributes == {}
+    assert calls == []  # nothing was run
+    assert _simulate(hass, config)["items"][0]["name"] == "Start"  # templates of other previews are real
+
+
+async def test_simulation_finds_the_entities_and_proposes_states(hass: HomeAssistant) -> None:
+    _sim_states(hass)
+    await hass.async_add_executor_job(preview.warm_up, "pl_PL")
+    rows = {row["entity"]: row for row in _simulate(hass, _config(cards=[SIM_CARD]), extra=[
+        "input_number.level", "climate.room", "sensor.power", "scene.movie", "sensor.added_by_hand"])["simulation"]}
+    # card, status, read by a template, written in a template branch that did not run, added by hand
+    assert set(rows) == {"script.evening_mode", "vacuum.living_room", "light.desk", "input_select.house_mode",
+                         "input_number.level", "climate.room", "sensor.power", "scene.movie", "sensor.added_by_hand"}
+    assert rows["script.evening_mode"]["options"] == ["on", "off"]
+    assert "cleaning" in rows["vacuum.living_room"]["options"]
+    assert rows["input_select.house_mode"]["options"] == ["Home", "Away", "Night"]
+    assert rows["climate.room"]["options"] == ["off", "heat", "auto"]
+    assert (rows["input_number.level"]["kind"], rows["input_number.level"]["max"], rows["input_number.level"]["step"]) == (
+        "number", 50, 5)
+    assert rows["sensor.power"]["kind"] == "number"
+    assert rows["scene.movie"]["kind"] == "time"
+    assert rows["sensor.added_by_hand"]["exists"] is False
+
+
+@pytest.mark.parametrize("simulation", [{"not an id": {"state": "on"}}, {"light.desk": "on"},
+                                        {"light.desk": {"state": "on", "attributes": "x"}}])
+async def test_simulation_ignores_wrong_entries(hass: HomeAssistant, simulation: dict) -> None:
+    _sim_states(hass)
+    await hass.async_add_executor_job(preview.warm_up, "pl_PL")
+    model = _simulate(hass, _config(cards=[SIM_CARD]), simulation)
+    assert model["layout"] == "cardGrid"
+
+
+async def test_simulation_over_websocket(hass: HomeAssistant, mqtt_mock, panels_file: Path, hass_ws_client) -> None:
+    entry = await _setup(hass, mqtt_mock)
+    _sim_states(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": f"{DOMAIN}/editor/preview_subscribe", "config": _config(cards=[SIM_CARD]),
+                            "panel": "hall", "section": "cards", "simulation": {"vacuum.living_room": {"state": "cleaning"}},
+                            "simulate_entities": ["sensor.power"]})
+    assert (await client.receive_json())["success"]
+    model = (await client.receive_json())["event"]
+    assert model["items"][0]["name"] == "Pause"
+    assert "sensor.power" in {row["entity"] for row in model["simulation"]}
+    hass.states.async_set("light.desk", "on", {"brightness": 7})  # not simulated: still live
+    assert (await _next(client))["items"][1]["name"] == "7"
+    await _unload(hass, entry)
+
+
+async def test_template_errors_point_at_their_field(hass: HomeAssistant, mqtt_mock, panels_file: Path,
+                                                    hass_ws_client) -> None:
+    entry = await _setup(hass, mqtt_mock)
+    client = await hass_ws_client(hass)
+    config = _config(timeAdditionalTemplate="{{ 1 / 0 }}", screensaver={"entities": [
+        {"entity": "sensor.x", "name": "{{ 1 / 0 }}"}]}, cards=[{"type": "cardEntities", "title": "T", "entities": [
+            {"entity": "sensor.x", "color": "{{ 'red' }}"}]}])
+    for number, (section, expected) in enumerate((
+            ("screensaver", {("nspanels", "hall", "screensaver", "entities", 0, "name"),
+                             ("nspanels", "hall", "timeAdditionalTemplate")}),
+            ("cards", {("nspanels", "hall", "cards", 0, "entities", 0, "color")})), 1):
+        await client.send_json({"id": number, "type": f"{DOMAIN}/editor/preview", "config": config, "panel": "hall",
+                                "section": section})
+        issues = (await client.receive_json())["result"]["issues"]
+        assert {tuple(issue["path"]) for issue in issues} == expected
     await _unload(hass, entry)

@@ -45,7 +45,12 @@ BACKUPS = 5
 DATA_EDITOR = f"{DOMAIN}_editor"
 PREVIEW_REQUEST = {vol.Required("config"): dict, vol.Required("panel"): str,
                    vol.Required("section"): vol.In(["cards", "hiddenCards", "screensaver"]),
-                   vol.Optional("index", default=0): int}
+                   vol.Optional("index", default=0): int,
+                   # Simulation: states only for this preview ({entity_id: {"state", "attributes"}}),
+                   # and entities added by hand to the list.
+                   vol.Optional("simulation"): vol.Schema({str: {vol.Required("state"): vol.All(str, vol.Length(max=255)),
+                                                                vol.Optional("attributes"): dict}}),
+                   vol.Optional("simulate_entities"): [str]}
 LIVE_INTERVAL = 0.5  # seconds between two models of a live preview
 
 _LOGGER = logging.getLogger(__name__)
@@ -242,10 +247,11 @@ async def _preview(hass: HomeAssistant, msg: dict[str, Any],
     config, section, index = msg["config"], msg["section"], msg["index"]
     secrets = await _secrets(hass)
     await hass.async_add_executor_job(preview.warm_up, preview.locale_of(config, msg["panel"]))
-    path = ["nspanels", msg["panel"], section] + ([index] if section != "screensaver" else [])
+    path = ["nspanels", msg["panel"]] + ([section, index] if section != "screensaver" else [])
     try:
+        source = source or preview.PreviewSource(hass, msg.get("simulation"))
         model, _, code = preview.build_model(hass, config, msg["panel"], section, index, secrets=secrets,
-                                             source=source)
+                                             source=source, extra=msg.get("simulate_entities"))
     except Exception as err:  # noqa: BLE001 - a half-edited card must not break the editor
         _LOGGER.debug("Preview failed", exc_info=True)
         return {"layout": "failed", "items": [], "templates": [], "issues": [], "detail": f"{type(err).__name__}: {err}"}
@@ -278,7 +284,7 @@ class LivePreview:
             return
         self._running, self._last = True, self.hass.loop.time()
         try:
-            source = preview.PreviewSource(self.hass)
+            source = preview.PreviewSource(self.hass, self.msg.get("simulation"))
             model = await _preview(self.hass, self.msg, source)
             if self._stopped:
                 return

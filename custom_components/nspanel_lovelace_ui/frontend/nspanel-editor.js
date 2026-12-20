@@ -27,7 +27,7 @@ const UI = {
     comments: "The file contains comments. Saving from the editor removes them (the previous file is kept as .bak).",
     parseError: "The file cannot be read: {error}. Fix it in the YAML tab.",
     yamlHelp: "The whole file. Apply the YAML to check it and edit it in the forms again.",
-    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", previewFailed: "The preview is not available.", previewOffline: "No connection to Home Assistant. The preview resumes by itself.", previewOverflow: "The screen shows {max}; {n} more do not fit.", noCards: "No cards yet.",
+    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", simulation: "Simulation", simHelp: "States only in this preview: Home Assistant does not see them, nothing runs or changes. They are not saved to the file.", simNone: "The card uses no entity.", simAdd: "Add an entity to the simulation", simAddButton: "Add", simResetAll: "Restore all", simResults: "Template results", simError: "error – the panel uses the default", simState: "State", simChoose: "Choose a state…", simNow: "now (last used)", simCustom: "Custom value", simReset: "Restore the real state ({state})", simAttributes: "Attributes", simMissing: "does not exist in Home Assistant", simBadJson: "This is not a JSON object.", previewFailed: "The preview is not available.", previewOffline: "No connection to Home Assistant. The preview resumes by itself.", previewOverflow: "The screen shows {max}; {n} more do not fit.", noCards: "No cards yet.",
     none: "—", value: "Value", time: "Time", addRow: "Add row",
     removeRow: "Remove", useSchedule: "Different brightness by time", item: "Entity", inherited: "inherited: {value}",
     notConfigured: "The integration is not set up yet.", loading: "Loading…", type: "Card type",
@@ -70,7 +70,7 @@ const UI = {
     comments: "Plik zawiera komentarze. Zapis z edytora je usunie (poprzedni plik zostaje jako .bak).",
     parseError: "Nie da się odczytać pliku: {error}. Popraw go w zakładce YAML.",
     yamlHelp: "Cały plik. Zastosuj YAML, żeby go sprawdzić i dalej edytować w formularzach.",
-    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", previewFailed: "Nie da się pokazać podglądu.", previewOffline: "Brak połączenia z Home Assistant. Podgląd wznowi się sam.", previewOverflow: "Na ekranie mieści się {max}; nie widać jeszcze: {n}.", noCards: "Brak kart.",
+    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", simulation: "Symulacja", simHelp: "Stany tylko w tym podglądzie: Home Assistant ich nie widzi, nic się nie uruchamia ani nie zmienia. Nie zapisują się w pliku.", simNone: "Karta nie używa żadnej encji.", simAdd: "Dodaj encję do symulacji", simAddButton: "Dodaj", simResetAll: "Przywróć wszystkie", simResults: "Wyniki szablonów", simError: "błąd – panel użyje wartości domyślnej", simState: "Stan", simChoose: "Wybierz stan…", simNow: "teraz (ostatnie użycie)", simCustom: "Własna wartość", simReset: "Przywróć prawdziwy stan ({state})", simAttributes: "Atrybuty", simMissing: "nie istnieje w Home Assistant", simBadJson: "To nie jest obiekt JSON.", previewFailed: "Nie da się pokazać podglądu.", previewOffline: "Brak połączenia z Home Assistant. Podgląd wznowi się sam.", previewOverflow: "Na ekranie mieści się {max}; nie widać jeszcze: {n}.", noCards: "Brak kart.",
     none: "—", value: "Wartość", time: "Godzina", addRow: "Dodaj wiersz",
     removeRow: "Usuń", useSchedule: "Inna jasność zależnie od godziny", item: "Encja", inherited: "dziedziczone: {value}",
     notConfigured: "Integracja nie jest jeszcze skonfigurowana.", loading: "Wczytywanie…", type: "Typ karty",
@@ -191,6 +191,7 @@ class NSPanelCardEditor extends HTMLElement {
     this._undo = [];
     this._redo = [];
     this._issues = [];
+    this._sim = { on: false, states: {}, extra: [] }; // simulation of the preview, never saved
     this._validateTimer = null;
     this._dragFrom = null;
     this._beforeUnload = (event) => {
@@ -688,7 +689,7 @@ class NSPanelCardEditor extends HTMLElement {
     if (key !== this._previewKey) { this._previewKey = key; this._previewModel = null; this._previewIssues = []; }
     if (!target) { this._stopPreview(); return; }
     this._drawPreview();
-    const config = key + JSON.stringify(this._config);
+    const config = key + JSON.stringify(this._config) + JSON.stringify(this._sim);
     if (config === this._previewConfig && this._previewUnsubscribe) return; // already live for this content
     this._previewConfig = config;
     this._previewTimer = setTimeout(() => this._subscribePreview(target, key), 150);
@@ -706,7 +707,8 @@ class NSPanelCardEditor extends HTMLElement {
     try {
       if (!this._layout) this._layout = await this.ws("layout");
       const unsubscribe = await this._hass.connection.subscribeMessage((model) => { if (current()) this._setPreview(model); },
-        { type: `${DOMAIN}/editor/preview_subscribe`, config: clone(this._config), ...target });
+        { type: `${DOMAIN}/editor/preview_subscribe`, config: clone(this._config), ...target,
+          ...(this._sim.on ? { simulation: clone(this._sim.states), simulate_entities: [...this._sim.extra] } : {}) });
       if (current()) this._previewUnsubscribe = unsubscribe; else unsubscribe();
     } catch (err) {
       if (current()) this._setPreview({ layout: "failed", items: [], templates: [], issues: [], detail: err.message || String(err) });
@@ -733,6 +735,7 @@ class NSPanelCardEditor extends HTMLElement {
     this._previewModel = model;
     this._previewIssues = model.issues || [];
     this._drawPreview();
+    this._drawSimulation();
     if (JSON.stringify(this._previewIssues) !== before) this._showIssues();
   }
 
@@ -1014,7 +1017,100 @@ class NSPanelCardEditor extends HTMLElement {
   }
 
   _previewHtml() {
-    return `<section class="preview" aria-label="${esc(this.t("preview"))}"><h3>${esc(this.t("preview"))}</h3><div id="card-preview"></div></section>`;
+    const sim = this._sim;
+    return `<section class="preview" aria-label="${esc(this.t("preview"))}"><div class="preview-head"><h3>${esc(this.t("preview"))}</h3>
+        <label class="switch-label"><input type="checkbox" data-action="sim-toggle" ${sim.on ? "checked" : ""}><span>${esc(this.t("simulation"))}</span></label></div>
+      <div id="card-preview"></div><div id="sim-panel" ${sim.on ? "" : "hidden"}></div></section>`;
+  }
+
+  // Simulation: states that exist only in the preview; nothing is called or changed in Home Assistant --
+  _drawSimulation() {
+    const root = this.shadowRoot.getElementById("sim-panel");
+    if (!root || !this._sim.on) return;
+    if (!root.dataset.watch) { // a redraw while a field has the focus waits until it loses it
+      root.dataset.watch = "1";
+      root.addEventListener("focusout", () => setTimeout(() => {
+        if (root.dataset.stale && !root.contains(this.shadowRoot.activeElement)) { delete root.dataset.stale; this._drawSimulation(); }
+      }, 0));
+    }
+    if (root.contains(this.shadowRoot.activeElement)) { root.dataset.stale = "1"; return; }
+    const model = this._previewModel;
+    const rows = (model?.simulation || []).map((row) => this._simRowHtml(row)).join("");
+    const target = this._previewTarget;
+    const base = ["nspanels", target?.panel, ...(target?.section === "screensaver" ? [] : [target?.section, target?.index])];
+    const results = (model?.templates || []).map((row) => `<li><span class="sim-path">${esc(this._describePath([...base, ...row.path]))}</span>
+        ${row.swatch ? `<i class="swatch" style="background:${esc(row.swatch)}"></i>` : ""}<code>${esc(row.error ? this.t("simError") : JSON.stringify(row.result))}</code></li>`).join("");
+    const ids = Object.keys(this._hass?.states || {}).sort();
+    root.innerHTML = `<p class="help">${esc(this.t("simHelp"))}</p>
+      <div class="sim-rows">${rows || `<p class="empty">${esc(this.t("simNone"))}</p>`}</div>
+      <div class="sim-add"><input type="text" id="sim-add" list="sim-entities" placeholder="${esc(this.t("simAdd"))}" aria-label="${esc(this.t("simAdd"))}">
+        <datalist id="sim-entities">${ids.map((id) => `<option value="${esc(id)}"></option>`).join("")}</datalist>
+        <button class="secondary" data-sim="add">${esc(this.t("simAddButton"))}</button>
+        <button class="secondary" data-sim="reset-all" ${Object.keys(this._sim.states).length ? "" : "disabled"}>${esc(this.t("simResetAll"))}</button></div>
+      ${results ? `<h4>${esc(this.t("simResults"))}</h4><ul class="sim-results">${results}</ul>` : ""}`;
+    root.querySelectorAll("[data-sim]").forEach((el) => {
+      const event = el.tagName === "BUTTON" ? "click" : "change";
+      el.addEventListener(event, () => this._simInput(el));
+    });
+    root.querySelector("#sim-add").addEventListener("keydown", (ev) => { if (ev.key === "Enter") this._simInput({ dataset: { sim: "add" } }); });
+  }
+
+  _simRowHtml(row) {
+    const id = esc(row.entity);
+    const value = row.state ?? "";
+    const choices = [...new Set([...(row.kind === "time" ? ["__now"] : []), ...row.options, "unknown", "unavailable"])];
+    const select = `<select data-sim="select" data-entity="${id}" aria-label="${esc(this.t("simState"))}"><option value="">${esc(this.t("simChoose"))}</option>
+      ${choices.map((c) => `<option value="${esc(c)}" ${c === value ? "selected" : ""}>${esc(c === "__now" ? this.t("simNow") : c)}</option>`).join("")}</select>`;
+    const slider = row.kind === "number" && row.max > row.min
+      ? `<input type="range" data-sim="value" data-entity="${id}" min="${row.min}" max="${row.max}" step="${row.step || 1}" value="${esc(Number.isFinite(Number(value)) ? value : row.min)}" aria-label="${esc(row.name)}">` : "";
+    return `<div class="sim-row ${row.simulated ? "simulated" : ""}"><div class="sim-name"><b>${esc(row.name)}</b><small>${id}${row.exists ? "" : ` · ${esc(this.t("simMissing"))}`}</small></div>
+      <div class="sim-controls">${select}${slider}
+        <input type="text" data-sim="value" data-entity="${id}" value="${esc(value)}" aria-label="${esc(this.t("simCustom"))}" placeholder="${esc(this.t("simCustom"))}">
+        ${row.simulated ? `<button class="icon-button" data-sim="reset" data-entity="${id}" title="${esc(this.t("simReset", { state: row.real ?? "—" }))}"><ha-icon icon="mdi:restore"></ha-icon></button>` : ""}</div>
+      <details><summary>${esc(this.t("simAttributes"))}</summary><textarea data-sim="attributes" data-entity="${id}" rows="4" aria-label="${esc(this.t("simAttributes"))}">${esc(JSON.stringify(row.attributes, null, 1))}</textarea>
+        <div class="issues" data-sim-error="${id}"></div></details></div>`;
+  }
+
+  _simInput(el) {
+    const sim = this._sim;
+    const entity = el.dataset.entity;
+    const row = (this._previewModel?.simulation || []).find((item) => item.entity === entity);
+    const current = sim.states[entity] || { state: row?.state ?? "unknown" };
+    switch (el.dataset.sim) {
+      case "select": if (!el.value) return; sim.states[entity] = { ...current, state: el.value === "__now" ? new Date().toISOString() : el.value }; break;
+      case "value": sim.states[entity] = { ...current, state: String(el.value) }; break;
+      case "attributes": {
+        let attributes;
+        try { attributes = JSON.parse(el.value); } catch (err) { attributes = null; }
+        const error = this.shadowRoot.querySelector(`[data-sim-error="${CSS.escape(entity)}"]`);
+        if (!attributes || typeof attributes !== "object" || Array.isArray(attributes)) {
+          if (error) error.innerHTML = `<span class="error">${esc(this.t("simBadJson"))}</span>`;
+          return;
+        }
+        sim.states[entity] = { ...current, attributes };
+        break;
+      }
+      case "reset": delete sim.states[entity]; break;
+      case "reset-all": sim.states = {}; break;
+      case "add": {
+        const input = this.shadowRoot.getElementById("sim-add");
+        const id = input.value.trim().toLowerCase();
+        if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id)) return;
+        if (!sim.extra.includes(id)) sim.extra.push(id);
+        input.value = "";
+        break;
+      }
+      default: return;
+    }
+    this._updatePreview();
+  }
+
+  /** Called by _action. */
+  _toggleSimulation(on) {
+    this._sim.on = on;
+    const panel = this.shadowRoot.getElementById("sim-panel");
+    if (panel) panel.hidden = !on;
+    this._updatePreview();
   }
 
   // Input lists ---------------------------------------------------------------------------------
@@ -1462,6 +1558,7 @@ class NSPanelCardEditor extends HTMLElement {
   async _action(action, el) {
     const panel = this._config ? this._panelConf : null;
     switch (action) {
+      case "sim-toggle": this._toggleSimulation(el.checked); break;
       case "menu": this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })); break;
       case "save": await this._save(); break;
       case "reload": await this._reload(); break;
@@ -1953,6 +2050,23 @@ fieldset.items { border: 1px solid var(--divider-color); border-radius: var(--ra
 .p-slider i { position: relative; height: 8%; min-height: 3px; background: #03a9f4; }
 .p-qr { justify-content: center; background: #fff; --mdc-icon-size: 60cqw; color: #333; } .p-qr svg { width: 100%; height: 100%; display: block; }
 .screen.offline { opacity: .5; }
+.preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 492px; }
+.preview-head h3 { margin: 0 0 8px; }
+.switch-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; }
+#sim-panel { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sim-rows { display: flex; flex-direction: column; gap: 8px; }
+.sim-row { border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 10px; }
+.sim-row.simulated { border-color: var(--warning-color, #ff9800); }
+.sim-name { display: flex; flex-direction: column; } .sim-name small { color: var(--secondary-text-color); }
+.sim-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.sim-controls select, .sim-controls input:not([type=range]) { flex: 1 1 140px; min-width: 0; }
+.sim-controls input[type=range] { flex: 2 1 160px; }
+.sim-row textarea { width: 100%; box-sizing: border-box; font-family: var(--code-font-family, monospace); }
+.sim-add { display: flex; gap: 8px; flex-wrap: wrap; } .sim-add input { flex: 1 1 200px; }
+.sim-results { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.sim-results li { display: flex; gap: 8px; align-items: center; } .sim-path { color: var(--secondary-text-color); }
+.sim-results code { overflow-wrap: anywhere; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--divider-color); flex: none; }
 .p-failed { text-align: center; color: #bbb; padding: 16px; }
 .screen.flow { display: flex; flex-direction: column; gap: 8px; padding: 0; }
 .p-title { text-align: center; font-size: 18px; margin-top: 12px; }

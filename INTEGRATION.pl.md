@@ -136,6 +136,24 @@ mówi i wznawia się sam.
 
 ![Podgląd karty w edytorze](images/editor/preview.png)
 
+### Symulacja
+
+**Symulacja** nad podglądem pokazuje kartę przy innych stanach, bez ruszania Home Assistant: stany są
+tylko w podglądzie, nic się nie uruchamia (także skrypty) ani nie zmienia i nic nie zapisuje się w pliku.
+Przydaje się dla karty, która zmienia się przy stanie trudnym do wywołania (odkurzacz w trakcie
+sprzątania, wyzwolony alarm, działający skrypt).
+
+- Lista zawiera encje karty i jej encje `status`, encje odczytane przez szablony, identyfikatory encji
+  wpisane w szablony (także w gałęzi, która się nie wykonała), które istnieją w Home Assistant, oraz
+  encje dodane przez Ciebie. Jest wyszukiwana od nowa po każdej zmianie karty.
+- Stany do wyboru według domeny: on/off (script, automation, switch, light, input_boolean,
+  binary_sensor, …), opcje selecta, tryby HVAC klimatyzacji, standardowe stany rolety, odtwarzacza,
+  timera, zamka, odkurzacza, alarmu, osoby i pogody, *teraz* dla scen i przycisków (ostatnie użycie);
+  suwak dla number i input_number. Zawsze także `unknown`, `unavailable` i własna wartość.
+- Atrybuty można zmienić jako JSON (na przykład `brightness` światła).
+- **Wyniki szablonów** pokazują wynik każdego szablonu karty, przy kolorach z próbką koloru.
+- Encje, których nie symulujesz, dalej działają na żywo.
+
 ## Kod QR Wi-Fi
 
 W edytorze kart (przykładowe dane):
@@ -276,6 +294,11 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.14
+- Edytor kart: [symulacja](#symulacja) stanów w podglądzie – encje karty, jej szablonów i dodane ręcznie,
+  stany proponowane według domeny, atrybuty, wyniki szablonów z próbkami kolorów. Nic w Home Assistant
+  się nie uruchamia ani nie zmienia.
 
 ### 5.2.13
 - Edytor kart: [podgląd](#podgląd) działa na żywo – śledzi encje używane przez kartę i jej szablony oraz
