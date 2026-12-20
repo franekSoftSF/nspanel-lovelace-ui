@@ -12,7 +12,7 @@ Talk to the user in Polish; code, comments and commits in English.
     `backend/libs/home_assistant.py` is the in-process bridge replacing the add-on websocket client (same API).
     Integration-only changes in `panel.py` (no scheduler thread: `on_time_tick`), `ha_cards.py` (no dateutil),
     `libs/localization.py` (cached). Porting an upstream fix: copy the change, keep relative imports.
-- `tasmota/` Berry driver, `HMI/` Nextion sources, `examples/panels.yaml`, `scripts/` (firmware package, brand icon).
+- `tasmota/` Berry driver, `HMI/` Nextion sources, `examples/panels.yaml`, `scripts/` (firmware package, brand icon, `make_panel_layout.py`: positions of the display pages for the editor preview, run after HMI page changes).
 - Icons/firmware (HMI/FIRMWARE.md): `HMI/code_gen/fonts/` (zi.py .zi reader/writer, build_fonts.py,
   mdi.py pinned MDI + sha256) and `HMI/code_gen/icons/update_mdi.py` generate `HMI/fonts/generated/*.zi` and
   `backend/libs/icon_mapping.py` from the same MDI release - never edit them by hand. `.HMI`/`.tft` change only

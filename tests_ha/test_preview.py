@@ -1,4 +1,4 @@
-"""Card preview of the editor: colours as on the panel, scalable QR codes, exact Wi-Fi passwords."""
+"""Card preview of the editor: the same content as on the panel, scalable QR codes, exact Wi-Fi passwords."""
 from __future__ import annotations
 
 import json
@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 
 from pytest_homeassistant.common import async_fire_mqtt_message
 
-from custom_components.nspanel_lovelace_ui import editor, editor_schema
+from custom_components.nspanel_lovelace_ui import editor, editor_schema, preview
 from custom_components.nspanel_lovelace_ui.backend.config_schema import collect_issues
 from custom_components.nspanel_lovelace_ui.backend.libs.helper import rgb_dec565
 from custom_components.nspanel_lovelace_ui.config import read_secrets
@@ -21,6 +21,7 @@ from custom_components.nspanel_lovelace_ui.const import DOMAIN
 
 from .conftest import published, wait_for
 from .test_entities import _recv, _setup, _unload
+from .test_payloads import SNAPSHOT, cards, register_forecast, set_states
 
 ROOT = Path(__file__).resolve().parents[1]
 BLUE, YELLOW = [68, 115, 158], [253, 216, 53]
@@ -77,14 +78,13 @@ async def test_preview_colours_equal_the_panel(hass: HomeAssistant, mqtt_mock, p
     await wait_for(hass, lambda: len(panel()) == len(ITEMS) and panel()[6] == rgb_dec565([9, 90, 200])
                    and panel()[7] == rgb_dec565([255, 128, 0]))
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 1, "type": f"{DOMAIN}/editor/colors", "items": [item for item, _ in ITEMS]})
-    preview = (await client.receive_json())["result"]["colors"]
-    for (item, expected), sent, shown in zip(ITEMS, panel(), preview, strict=True):
-        assert shown == editor_schema._hex(sent), item
+    await client.send_json({"id": 1, "type": f"{DOMAIN}/editor/preview", "config": config, "panel": "living_room",
+                            "section": "cards", "index": 0})
+    model = (await client.receive_json())["result"]
+    for (item, expected), sent, shown in zip(ITEMS, panel(), model["items"], strict=True):
+        assert shown["color"] == editor_schema._hex(sent), item
         if expected is not None:
             assert sent == rgb_dec565(expected), item
-    await client.send_json({"id": 2, "type": f"{DOMAIN}/editor/colors", "items": [{}, {"entity": "delete"}, {"entity": 5}]})
-    assert (await client.receive_json())["result"]["colors"] == [None, None, None]
     await _unload(hass, entry)
 
 
@@ -146,3 +146,167 @@ async def test_empty_password_falls_back_to_the_entity(hass: HomeAssistant, mqtt
     update = next(p for p in published(mqtt_mock) if p.startswith("entityUpd~Kod~"))
     assert update.split("~")[14] == "WIFI:T:WPA;S:Dom;P:zażółć\\;12;;"
     await _unload(hass, entry)
+
+
+# --- the model is what the panel gets ---------------------------------------------------------
+
+def _config(model: str = "eu", **panel) -> dict:
+    return {"nspanels": {"hall": {"panelSendTopic": "cmnd/x/CustomSend", "panelRecvTopic": "tele/x/RESULT",
+                                  "locale": "pl_PL", "timeZone": "Europe/Warsaw", "timeFormat": "%H:%M",
+                                  "dateFormat": "full", "model": model, **panel}}}
+
+
+def _build(hass: HomeAssistant, config: dict, section: str = "cards", index: int = 0):
+    return preview.build_model(hass, config, "hall", section, index)
+
+
+def _icon_text(parts: list[dict]) -> str:
+    from custom_components.nspanel_lovelace_ui.backend.libs.icon_mapping import get_icon_char
+
+    return "".join(get_icon_char(f"mdi:{part['icon']}") if "icon" in part else part["text"] for part in parts)
+
+
+def _compare(fields: list[str], items: list[dict]) -> None:
+    groups = [fields[i:i + 6] for i in range(0, len(fields) - 5, 6)]
+    assert len(groups) == len(items)
+    for (kind, ident, icon, colour, name, value), item in zip(groups, items, strict=True):
+        if kind == "delete":
+            assert item["kind"] == "delete"
+            continue
+        shown = _icon_text(item["icon"]) + (f"¬{item['font']}" if item["font"] is not None else "")
+        assert (item["kind"], shown, item["name"]) == (kind, icon, name)
+        assert item["color"] == (editor_schema._hex(int(colour)))
+        if kind == "shutter":
+            assert [_icon_text(b["icon"]) for b in item["buttons"]] == value.split("|")[:3]
+            assert [b["enabled"] for b in item["buttons"]] == [flag == "enable" for flag in value.split("|")[3:]]
+        else:
+            assert item["value"] == ("••••••••" if ident == "iText.wifi_password" else value)
+
+
+@pytest.mark.parametrize("active", [False, True])
+@pytest.mark.parametrize("model", ["eu", "us-l", "us-p"])
+async def test_preview_equals_the_messages_to_the_panel(hass: HomeAssistant, model: str, active: bool) -> None:
+    """Every card of many domains: the same names, icons, colours and values as in payloads.json."""
+    from custom_components.nspanel_lovelace_ui.backend.libs import home_assistant as bridge
+
+    set_states(hass, active)
+    register_forecast(hass)
+    sent = json.loads(SNAPSHOT.read_text(encoding="utf-8"))[f"{model}/{'active' if active else 'idle'}"]
+    config = _config(model, **cards())
+    await hass.async_add_executor_job(preview.warm_up, "pl_PL")
+    bridge.async_init(hass, lambda entity_id: None)
+    try:
+        _build(hass, config, "screensaver")  # asks for the forecast
+        await wait_for(hass, lambda: len(bridge.forecast_cache) == 2
+                       and not any(entry["pending"] for entry in bridge.forecast_cache.values()))
+        for section in ("cards", "hiddenCards"):
+            for index, card in enumerate(cards()[section]):
+                result, _, code = _build(hass, config, section, index)
+                if card["type"] not in preview.LAYOUT_CARDS:
+                    assert result["layout"] == "list"
+                    continue
+                message = sent[card["title"]][-1]
+                fields = message.split("~")[1:]
+                assert result["title"] == fields[0]
+                _compare([field for start in (1, 7) for field in fields[start:start + 6]],
+                         [{**item, "name": fields[5 + 6 * i]} if item["kind"] != "delete" and fields[2 + 6 * i].startswith(
+                             "navigate.id") else item for i, item in enumerate(result["nav"])])
+                rest = fields[13:]
+                if card["type"] == "cardQR":
+                    assert code == rest.pop(0)
+                _compare(rest, result["items"])
+        result, _, _ = _build(hass, config, "screensaver")
+        _compare(sent["screensaver"][0].split("~")[1:], result["items"])
+        status = sent["screensaver"][-1].split("~")[1:]
+        assert [_icon_text(icon["icon"]) for icon in result["status"]] == [status[0], status[2]]
+        assert [icon["font"] for icon in result["status"]] == [int(status[4]), int(status[5])]
+        assert result["theme"]["time"] == editor_schema._hex(rgb_dec565([200, 200, 200]))
+    finally:
+        bridge.async_shutdown()
+
+
+async def test_preview_shows_results_never_code(hass: HomeAssistant) -> None:
+    set_states(hass)
+    broken = ["{{ 'x' if ", "{{ 1 / 0 }}", "ha:{{ foo.bar }}", "{{ states('sensor.nothing') }}", "{% if %}"]
+    entities = [{"entity": "switch.a", "name": t, "icon": t, "color": t} for t in broken]
+    config = _config(cards=[{"type": "cardEntities", "title": "T", "entities": entities},
+                            {"type": "cardThermo", "entity": "climate.room", "name": broken[0]}])
+    await hass.async_add_executor_job(preview.warm_up, "pl_PL")
+    result, source, _ = _build(hass, config)
+    drawn = json.dumps([result["items"], result["title"], result["nav"]])
+    assert "{{" not in drawn and "{%" not in drawn and "ha:" not in drawn
+    assert [item["name"] for item in result["items"]] == ["A", "A", "A", "unknown", "A"]  # the panel's fallback
+    assert len(source.errors) == 4
+    errors = {(tuple(row["path"]), row["error"]) for row in result["templates"] if "error" in row}
+    assert (("entities", 0, "name"), "template_error") in errors
+    assert (("entities", 3, "color"), "template_color") in errors  # "unknown" is no colour
+    assert "{{" not in json.dumps(_build(hass, config, index=1)[0]["main"])
+
+
+async def test_preview_reports_unusable_results(hass: HomeAssistant) -> None:
+    set_states(hass)
+    config = _config(cards=[{"type": "cardGrid", "title": "T", "entities": [
+        {"entity": "switch.a", "icon": "{{ 'mdi:no-such-icon' }}", "color": "{{ [300, 0, 0] }}"},
+        {"entity": "switch.b", "icon": "{{ 'mdi:home' }}", "color": "{{ '' }}"}]}])
+    await hass.async_add_executor_job(preview.warm_up, "pl_PL")
+    rows = {tuple(row["path"]): row.get("error") for row in _build(hass, config)[0]["templates"]}
+    assert rows == {("entities", 0, "icon"): "template_icon", ("entities", 0, "color"): "template_color",
+                    ("entities", 1, "icon"): None, ("entities", 1, "color"): None}
+
+
+async def test_grid_follows_the_visible_items(hass: HomeAssistant) -> None:
+    """7 items, one hidden by its state: 3x2 like on the panel, and the rest keep their order."""
+    for i in range(7):
+        hass.states.async_set(f"switch.s{i}", "off")
+    config = _config(cards=[{"type": "cardGrid", "title": "T", "entities": [
+        {"entity": f"switch.s{i}", **({"state": "on"} if i == 2 else {})} for i in range(7)]}])
+    await hass.async_add_executor_job(preview.warm_up, "pl_PL")
+    result = _build(hass, config)[0]
+    assert result["layout"] == "cardGrid" and [item["index"] for item in result["items"]] == [0, 1, 3, 4, 5, 6]
+    hass.states.async_set("switch.s2", "on")
+    result = _build(hass, config)[0]
+    assert result["layout"] == "cardGrid2" and [item["index"] for item in result["items"]] == list(range(7))
+
+
+@pytest.mark.parametrize("card", [
+    {}, {"type": "cardEntities"}, {"type": "cardGrid", "entities": None}, {"type": "nothing"},
+    {"type": "cardEntities", "entities": [{}, {"entity": ""}, None, {"entity": "light"}, {"entity": "switch.a"}]},
+    {"type": "cardMedia"}, {"type": "cardThermo", "entity": "climate.missing"}, {"type": "cardAlarm", "entity": ""},
+    {"type": "cardQR", "qrCode": None}, {"type": "cardQR", "wifi": {}}, {"type": "cardChart", "entity": "sensor.x"}])
+async def test_half_edited_cards_do_not_fail(hass: HomeAssistant, mqtt_mock, panels_file: Path, hass_ws_client, card) -> None:
+    entry = await _setup(hass, mqtt_mock)
+    client = await hass_ws_client(hass)
+    for number, config in enumerate((_config(cards=[card]), {"nspanels": {"hall": {"cards": [card], "locale": "xx"}}}), 1):
+        await client.send_json({"id": number, "type": f"{DOMAIN}/editor/preview", "config": config, "panel": "hall",
+                                "section": "cards", "index": 0})
+        result = (await client.receive_json())["result"]
+        assert result["layout"] != "failed", result
+    await _unload(hass, entry)
+
+
+async def test_preview_never_returns_the_password(hass: HomeAssistant, mqtt_mock, panels_file: Path, hass_ws_client) -> None:
+    entry = await _setup(hass, mqtt_mock)
+    (panels_file.parent / "secrets.yaml").write_text("wifi: Example-secret\n", encoding="utf-8")
+    client = await hass_ws_client(hass)
+    for number, wifi in enumerate(({"password": "Example-secret"}, {"passwordSecret": "wifi"},
+                                   {"password": "ha:{{ 'Example-' ~ 'secret' }}"}), 1):
+        await client.send_json({"id": number, "type": f"{DOMAIN}/editor/preview", "panel": "hall", "section": "cards",
+                                "config": _config(cards=[{"type": "cardQR", "title": "Q", "wifi": {
+                                    "ssid": "Guests", "show": "ssid_password", **wifi}}])})
+        result = (await client.receive_json())["result"]
+        assert result["qr"]["svg"] and len(result["items"]) == 2
+        assert "Example-secret" not in json.dumps(result)
+    await _unload(hass, entry)
+
+
+def test_layout_is_generated_from_the_display_project() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("make_panel_layout", ROOT / "scripts" / "make_panel_layout.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.TARGET.read_text(encoding="utf-8") == module.text()
+    for model, rows in (("eu", 4), ("us-l", 4), ("us-p", 6)):
+        pages = module.build()[model]["pages"]
+        assert sum(key.startswith("tEntity") for key in pages["cardEntities"]) == rows
+        assert sum(key.startswith("tEntity") for key in pages["cardGrid"]) == 6

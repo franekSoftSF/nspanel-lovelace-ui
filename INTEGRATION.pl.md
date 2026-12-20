@@ -110,10 +110,26 @@ gdy plik jest błędny, żeby można go było w nim poprawić.
 - **Przeładuj panele:** przeładowuje integrację z zapisanym plikiem, bez restartu Home Assistant. Przy
   niezapisanych zmianach najpierw pyta (zapisz i przeładuj / przeładuj bez zapisu); wyjście ze strony z
   niezapisanymi zmianami też wymaga potwierdzenia.
-- **Cofnij / ponów** (Ctrl+Z / Ctrl+Y), **wczytaj z pliku**, prosty podgląd karty.
+- **Cofnij / ponów** (Ctrl+Z / Ctrl+Y), **wczytaj z pliku**.
 - Po angielsku i po polsku (według języka Home Assistant), motyw jasny i ciemny, układ na telefon.
 
-Podgląd karty pod formularzem:
+### Podgląd
+
+Pod formularzem karty i wygaszacza. Home Assistant wylicza kartę tym samym kodem, który wysyła ją do
+panelu, więc podgląd pokazuje to, co panel pokazałby teraz, razem z niezapisanymi zmianami:
+
+- szablony jako ich wyniki (nigdy `{{ … }}`), stany, ikony, kolory i ukryte elementy jak na panelu;
+- położenie elementów stron ekranu dla wybranego modelu (EU, US poziomy, US pionowy): siatka 3×2 albo
+  4×2 według liczby widocznych elementów, wiersze encji z ich przyciskami, strzałki nawigacji (bez nich
+  na ukrytej karcie i przy jednej karcie), kod QR na swoim miejscu, wygaszacz z godziną, datą, ikonami
+  statusu i układem alternatywnym;
+- pozostałe karty (termostat, media, wykres, alarm, moc, odblokowanie) jako prosta lista, też z wynikami;
+- szablon, który nie działa albo daje kolor lub ikonę, których panel nie użyje, jest oznaczony przy swoim
+  polu; panel użyje tam wartości domyślnej, podgląd też;
+- hasło Wi-Fi nigdy nie trafia do przeglądarki (kod przychodzi jako obraz, wiersz jako kropki).
+
+Podgląd reaguje na zmiany w edytorze. Na zmiany stanów w Home Assistant jeszcze nie reaguje sam:
+wybierz kartę jeszcze raz, żeby go odświeżyć.
 
 ![Podgląd karty w edytorze](images/editor/preview.png)
 
@@ -257,6 +273,14 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.12
+- Edytor kart: [podgląd](#podgląd) wylicza Home Assistant tak jak dla panelu – wyniki szablonów zamiast
+  ich kodu, położenie elementów stron ekranu dla EU, US poziomego i US pionowego, ukryte elementy,
+  strzałki, ukryte karty, karta QR (także z szablonem) i wygaszacz; błędy szablonów i wyniki, których
+  panel nie użyje, są pokazane przy swoim polu.
+- Testy: komunikaty wysyłane do panelu są zapisane dla wszystkich typów kart i modeli (zmiana kodu
+  panelu, która je zmienia, nie przejdzie testów).
 
 ### 5.2.11
 - Edytor kart:

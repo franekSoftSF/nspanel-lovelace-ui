@@ -110,10 +110,26 @@ is broken, so you can fix it there.
 - **Reload panels:** reloads the integration with the saved file, without restarting Home Assistant.
   With unsaved changes it asks first (save and reload / reload without saving); leaving the page with
   unsaved changes asks too.
-- **Undo / redo** (Ctrl+Z / Ctrl+Y), **load from file**, a simple preview of the card.
+- **Undo / redo** (Ctrl+Z / Ctrl+Y), **load from file**.
 - English and Polish (the Home Assistant language), light and dark theme, phone layout.
 
-The preview of a card under its form:
+### Preview
+
+Under the form of a card and of the screensaver. Home Assistant renders the card with the same code that
+sends it to the panel, so the preview shows what the panel would show now, with unsaved changes:
+
+- templates as their results (never `{{ … }}`), states, icons, colours and hidden items as on the panel;
+- the positions of the display pages for the selected model (EU, US landscape, US portrait): the 3×2 or
+  4×2 grid by the number of visible items, entity rows with their controls, navigation arrows (none on a
+  hidden card or a single card), the QR code at its place, the screensaver with time, date, status icons
+  and the alternative layout;
+- other cards (thermostat, media, chart, alarm, power, unlock) as a simple list, also with results;
+- a template that fails, or gives a colour or icon the panel cannot use, is marked at its field; the
+  panel uses the default there, and so does the preview;
+- a Wi-Fi password is never sent to the browser (the code comes as a picture, the row as dots).
+
+The preview follows changes in the editor. It does not yet follow state changes in Home Assistant by
+itself: select the card again to refresh it.
 
 ![Card preview in the editor](images/editor/preview.png)
 
@@ -259,6 +275,14 @@ and flash it with the **Display firmware** update entity of each panel. Building
 MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HMI/FIRMWARE.md).
 
 ## Changelog
+
+### 5.2.12
+- Card editor: the [preview](#preview) is rendered by Home Assistant like for the panel – template
+  results instead of template code, the positions of the display pages for EU, US landscape and US
+  portrait, hidden items, arrows, hidden cards, the QR card (also with a template) and the screensaver;
+  template errors and unusable results are shown at their field.
+- Tests: the messages sent to the panel are recorded for all card types and models (a change of
+  the panel's code that changes them fails the tests).
 
 ### 5.2.11
 - Card editor:

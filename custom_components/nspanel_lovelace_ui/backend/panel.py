@@ -28,6 +28,11 @@ def _tz(name):
 
 class LovelaceUIPanel:
 
+    @property
+    def ha(self):
+        """Source of states and templates (the card editor's preview replaces it)."""
+        return libs.home_assistant
+
     def __init__(self, name_panel, settings_panel, msg_out_queue, use_ha_api=False):
         self.updater = FirmwareUpdater(settings_panel, msg_out_queue, use_ha_api)
         self.display_version = None
@@ -158,7 +163,7 @@ class LovelaceUIPanel:
         template = self.settings.get(key)
         if not isinstance(template, str) or not template:
             return ""
-        result = libs.home_assistant.get_template(template, key)
+        result = self.ha.get_template(template, key)
         return "" if result is None else str(result)
 
     def update_time(self):

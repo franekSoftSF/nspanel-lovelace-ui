@@ -27,7 +27,7 @@ const UI = {
     comments: "The file contains comments. Saving from the editor removes them (the previous file is kept as .bak).",
     parseError: "The file cannot be read: {error}. Fix it in the YAML tab.",
     yamlHelp: "The whole file. Apply the YAML to check it and edit it in the forms again.",
-    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", noCards: "No cards yet.",
+    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", previewFailed: "The preview is not available.", previewOverflow: "The screen shows {max}; {n} more do not fit.", noCards: "No cards yet.",
     none: "—", value: "Value", time: "Time", addRow: "Add row",
     removeRow: "Remove", useSchedule: "Different brightness by time", item: "Entity", inherited: "inherited: {value}",
     notConfigured: "The integration is not set up yet.", loading: "Loading…", type: "Card type",
@@ -42,13 +42,13 @@ const UI = {
     iconTemplate: "template or text – no icon preview",
     qrContent: "Code content", qrText: "Text / URL", qrWifiDetected: "This code is a Wi-Fi network.",
     qrUseWifi: "Edit as Wi-Fi fields", qrPreviewLabel: "QR code preview", qrScan: "Scan with your phone to check the code.",
-    qrTemplate: "Templates (ha: …) are rendered on the panel only.", qrEmpty: "Enter the content of the code.",
+    qrEmpty: "Enter the content of the code.",
     qrNoPreview: "No preview available.", qrTooLong: "Too long: the panel keeps only 80 bytes and would show a broken code.", qrNoPassword: "No password yet: phones cannot join this network with the code.",
     wifiSource: "Password from", srcText: "Typed here", srcEntity: "An entity (input_text, text, sensor)",
     srcSecret: "secrets.yaml (recommended)",
     wifiPlainWarning: "The password is stored as plain text in panels.yaml and anyone can read it from the code on the panel. To keep it out of the file, take it from secrets.yaml or an entity.",
     wifiPanelWarning: "The password is not stored in panels.yaml, but anyone can read it from the code on the panel.",
-    showPassword: "Show password", hidePassword: "Hide password", wifiNetwork: "Network", wifiPassword: "Password",
+    showPassword: "Show password", hidePassword: "Hide password",
   },
   pl: {
     title: "Karty NSPanel", save: "Zapisz", reload: "Przeładuj panele", undo: "Cofnij", redo: "Ponów",
@@ -70,7 +70,7 @@ const UI = {
     comments: "Plik zawiera komentarze. Zapis z edytora je usunie (poprzedni plik zostaje jako .bak).",
     parseError: "Nie da się odczytać pliku: {error}. Popraw go w zakładce YAML.",
     yamlHelp: "Cały plik. Zastosuj YAML, żeby go sprawdzić i dalej edytować w formularzach.",
-    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", noCards: "Brak kart.",
+    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", previewFailed: "Nie da się pokazać podglądu.", previewOverflow: "Na ekranie mieści się {max}; nie widać jeszcze: {n}.", noCards: "Brak kart.",
     none: "—", value: "Wartość", time: "Godzina", addRow: "Dodaj wiersz",
     removeRow: "Usuń", useSchedule: "Inna jasność zależnie od godziny", item: "Encja", inherited: "dziedziczone: {value}",
     notConfigured: "Integracja nie jest jeszcze skonfigurowana.", loading: "Wczytywanie…", type: "Typ karty",
@@ -85,13 +85,13 @@ const UI = {
     iconTemplate: "szablon albo tekst – bez podglądu ikony",
     qrContent: "Zawartość kodu", qrText: "Tekst / URL", qrWifiDetected: "Ten kod to sieć Wi-Fi.",
     qrUseWifi: "Edytuj jako pola Wi-Fi", qrPreviewLabel: "Podgląd kodu QR", qrScan: "Zeskanuj telefonem, żeby sprawdzić kod.",
-    qrTemplate: "Szablony (ha: …) są wyliczane dopiero na panelu.", qrEmpty: "Wpisz zawartość kodu.",
+    qrEmpty: "Wpisz zawartość kodu.",
     qrNoPreview: "Podgląd niedostępny.", qrTooLong: "Za długi: panel mieści tylko 80 bajtów i pokaże uszkodzony kod.", qrNoPassword: "Brak hasła: telefon nie połączy się z siecią przez ten kod.",
     wifiSource: "Hasło z", srcText: "Wpisane tutaj", srcEntity: "Encji (input_text, text, sensor)",
     srcSecret: "secrets.yaml (zalecane)",
     wifiPlainWarning: "Hasło zapisuje się jawnym tekstem w panels.yaml i każdy może je odczytać z kodu na panelu. Żeby nie trzymać go w pliku, pobierz je z secrets.yaml albo z encji.",
     wifiPanelWarning: "Hasła nie ma w panels.yaml, ale każdy może je odczytać z kodu na panelu.",
-    showPassword: "Pokaż hasło", hidePassword: "Ukryj hasło", wifiNetwork: "Sieć", wifiPassword: "Hasło",
+    showPassword: "Pokaż hasło", hidePassword: "Ukryj hasło",
   },
 };
 
@@ -155,6 +155,33 @@ const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
 const clone = (value) => (value === undefined || value === null ? value : JSON.parse(JSON.stringify(value)));
 const pathKey = (path) => path.map(String).join("\u001f");
 const iconName = (value) => (value ? (String(value).includes(":") ? String(value) : `mdi:${value}`) : "");
+
+/** Icon field of the panel: icons of its font and plain text, mixed. */
+const partsHtml = (parts) => (parts || []).map((part) => (part.icon ? `<ha-icon icon="mdi:${esc(part.icon)}"></ha-icon>` : `<span>${esc(part.text)}</span>`)).join("");
+
+/** Draws elements of a display page at their position; sizes scale with the width of the picture. */
+class PanelDrawing {
+  constructor(layout, page) { this._layout = layout; this._page = page; this.html = ""; }
+
+  raw(id, className, html, style = "") {
+    const box = this._page[id];
+    if (!box) return;
+    const [width, height] = this._layout.size;
+    const [x, y, w, h] = box;
+    const pc = (value, all) => `${(value / all * 100).toFixed(3)}%`;
+    this.html += `<div class="p-el ${className}" data-el="${id}" style="left:${pc(x, width)};top:${pc(y, height)};width:${pc(w, width)};height:${pc(h, height)};${style}">${html}</div>`;
+  }
+
+  _font(id, font) {
+    const size = this._layout.fonts[font ?? this._page[id]?.[4] ?? 0] || 24;
+    const align = { l: "flex-start", r: "flex-end" }[this._page[id]?.[5]] || "center";
+    // The height of a display font is the whole line; icons fill it, letters take about 3/4.
+    return `--px:${(size / this._layout.size[0] * 100).toFixed(3)}cqw;justify-content:${align};`;
+  }
+
+  text(id, text, color = "#ffffff") { if (text) this.raw(id, "p-text", `<span>${esc(text)}</span>`, `${this._font(id)}color:${color}`); }
+  icon(id, parts, color, font = null) { this.raw(id, "p-text p-glyph", partsHtml(parts), `${this._font(id, font)}color:${color || "#ffffff"}`); }
+}
 
 class NSPanelCardEditor extends HTMLElement {
   constructor() {
@@ -222,7 +249,7 @@ class NSPanelCardEditor extends HTMLElement {
     this._updateStatus();
     this._scheduleValidate();
     if (render) this._render();
-    else { this._updateQr(); this._updateColors(); }
+    else { this._updateQr(); this._updatePreview(); }
   }
 
   // --- data ------------------------------------------------------------------------------------
@@ -334,6 +361,8 @@ class NSPanelCardEditor extends HTMLElement {
   }
 
   // --- issues ----------------------------------------------------------------------------------
+  /** Validation of the file plus what the preview found in the templates of the shown card. */
+  get _allIssues() { return [...this._issues, ...(this._previewIssues || [])]; }
   get _errorCount() { return this._issues.filter((i) => i.severity === "error").length; }
   _issueText(issue) {
     const msg = this._schema?.messages?.[issue.code];
@@ -344,13 +373,13 @@ class NSPanelCardEditor extends HTMLElement {
   }
   _issuesUnder(prefix) {
     const key = pathKey(prefix);
-    return this._issues.filter((i) => pathKey(i.path) === key || pathKey(i.path).startsWith(key + "\u001f"));
+    return this._allIssues.filter((i) => pathKey(i.path) === key || pathKey(i.path).startsWith(key + "\u001f"));
   }
 
   _showIssues() {
     const root = this.shadowRoot;
     root.querySelectorAll("[data-issue-for]").forEach((el) => {
-      const own = this._issues.filter((i) => pathKey(i.path) === el.dataset.issueFor);
+      const own = this._allIssues.filter((i) => pathKey(i.path) === el.dataset.issueFor);
       el.innerHTML = own.map((i) => `<span class="${i.severity}">${esc(this._issueText(i))}</span>`).join("");
       const input = el.dataset.input ? root.getElementById(el.dataset.input) : null;
       if (input) input.setAttribute("aria-invalid", own.some((i) => i.severity === "error") ? "true" : "false");
@@ -370,7 +399,7 @@ class NSPanelCardEditor extends HTMLElement {
     if (summary) {
       summary.innerHTML = this._summaryHtml();
       summary.querySelectorAll("[data-action=goto]").forEach((el) =>
-        el.addEventListener("click", () => this._goTo(this._issues[Number(el.dataset.index)])));
+        el.addEventListener("click", () => this._goTo(this._allIssues[Number(el.dataset.index)])));
     }
   }
 
@@ -393,10 +422,10 @@ class NSPanelCardEditor extends HTMLElement {
   }
 
   _summaryHtml() {
-    if (!this._issues.length) return "";
+    if (!this._allIssues.length) return "";
     const errors = this._errorCount;
-    const warnings = this._issues.length - errors;
-    const items = this._issues.slice(0, 50).map((issue, index) =>
+    const warnings = this._allIssues.length - errors;
+    const items = this._allIssues.slice(0, 50).map((issue, index) =>
       `<li class="${issue.severity}"><button class="link" data-action="goto" data-index="${index}">${esc(this._describePath(issue.path))}</button>: ${esc(this._issueText(issue))}</li>`).join("");
     return `<details ${errors ? "open" : ""}><summary>${esc(this.t("issues"))}: ${errors ? esc(this.t("errors", { n: errors })) : ""} ${warnings ? esc(this.t("warnings", { n: warnings })) : ""}</summary><ul>${items}</ul></details>`;
   }
@@ -554,8 +583,7 @@ class NSPanelCardEditor extends HTMLElement {
     html += this._formHtml(fields, base, card, null, card.type);
     if (qr) html += this._qrHtml(base, card, spec);
     if (spec.items) html += this._itemsHtml([...base, "entities"], card.entities || [], card.type);
-    html += `<section class="preview" aria-label="${esc(this.t("preview"))}"><h3>${esc(this.t("preview"))}</h3>${this._previewHtml(card)}</section>`;
-    return html;
+    return html + this._previewHtml();
   }
 
   // QR card: text/URL or a Wi-Fi network (wifi: …), with a scannable preview ----------------------
@@ -605,11 +633,16 @@ class NSPanelCardEditor extends HTMLElement {
     return html;
   }
 
+  get _qrIsTemplate() {
+    const card = (this._panelConf?.[this._section] || [])[this._cardIndex];
+    return card?.type === "cardQR" && !card.wifi && typeof card.qrCode === "string" && /^ha:|\{\{|\{%/.test(card.qrCode);
+  }
+
   /** Scannable QR preview from the server (the same text the panel gets, password from its source). */
   _updateQr() {
     clearTimeout(this._qrTimer);
     this._qrTimer = setTimeout(async () => {
-      const targets = [...this.shadowRoot.querySelectorAll(".qr-live")];
+      const targets = [...this.shadowRoot.querySelectorAll(".qr-scan")];
       if (!targets.length || !this._config) return;
       const card = (this._panelConf?.[this._section] || [])[this._cardIndex];
       if (!card || card.type !== "cardQR") return;
@@ -619,9 +652,11 @@ class NSPanelCardEditor extends HTMLElement {
       let note = "qrScan";
       let result = null;
       try {
+        // A template is shown by the preview (_drawPreview), which has its result.
+        if (!wifi && this._qrIsTemplate) { this._updatePreview(); return; }
         if (wifi) result = await this.ws("wifi", { wifi });
-        else if (text && !text.startsWith("ha:")) result = await this.ws("wifi", { text });
-        else note = text ? "qrTemplate" : "qrEmpty";
+        else if (text) result = await this.ws("wifi", { text });
+        else note = "qrEmpty";
       } catch (err) { note = "qrNoPreview"; }
       if (result?.too_long) note = "qrTooLong";
       if (result && !result.svg) note = "qrNoPreview";
@@ -631,19 +666,138 @@ class NSPanelCardEditor extends HTMLElement {
     }, 300);
   }
 
-  /** Icon colours of the card preview, from the server: the same rules as on the panel. */
-  _updateColors() {
-    clearTimeout(this._colorTimer);
-    this._colorTimer = setTimeout(async () => {
-      const card = this._config ? (this._panelConf?.[this._section] || [])[this._cardIndex] : null;
-      const icons = [...this.shadowRoot.querySelectorAll("[data-color-of]")];
-      if (!icons.length || !Array.isArray(card?.entities)) return;
-      const items = card.entities.map((item) => (item && typeof item === "object" && !Array.isArray(item)
-        ? { entity: item.entity, color: item.color, status: item.status } : {}));
-      let colors;
-      try { colors = (await this.ws("colors", { items })).colors; } catch (err) { return; }
-      icons.forEach((el) => { el.style.color = colors[Number(el.dataset.colorOf)] || ""; });
+  // Preview: the server renders the card like for the panel, the browser only draws the result ------
+  /** What the preview shows: a card or the screensaver of the selected panel (null: nothing). */
+  get _previewTarget() {
+    if (!this._config || !this._panelName) return null;
+    if (this._section === "screensaver") return { panel: this._panelName, section: "screensaver", index: 0 };
+    if (!["cards", "hiddenCards"].includes(this._section)) return null;
+    return this._panelConf?.[this._section]?.[this._cardIndex]
+      ? { panel: this._panelName, section: this._section, index: this._cardIndex } : null;
+  }
+
+  _updatePreview() {
+    clearTimeout(this._previewTimer);
+    const target = this._previewTarget;
+    const key = JSON.stringify(target);
+    if (key !== this._previewKey) { this._previewKey = key; this._previewModel = null; this._previewIssues = []; }
+    if (!target) return;
+    this._drawPreview();
+    this._previewTimer = setTimeout(async () => {
+      const request = (this._previewRequest = (this._previewRequest || 0) + 1);
+      let model;
+      try {
+        if (!this._layout) this._layout = await this.ws("layout");
+        model = await this.ws("preview", { config: this._config, ...target });
+      } catch (err) { model = { layout: "failed", items: [], templates: [], issues: [], detail: err.message || String(err) }; }
+      if (request !== this._previewRequest || key !== this._previewKey) return; // a newer one is on its way
+      this._setPreview(model);
     }, 150);
+  }
+
+  _setPreview(model) {
+    const before = JSON.stringify(this._previewIssues || []);
+    this._previewModel = model;
+    this._previewIssues = model.issues || [];
+    this._drawPreview();
+    if (JSON.stringify(this._previewIssues) !== before) this._showIssues();
+  }
+
+  _drawPreview() {
+    const root = this.shadowRoot.getElementById("card-preview");
+    if (!root) return;
+    const model = this._previewModel;
+    if (!model) { root.innerHTML = `<div class="screen"></div>`; return; }
+    if (model.layout === "failed" || model.layout === "empty") {
+      root.innerHTML = `<div class="screen"><p class="p-failed">${esc(this.t("previewFailed"))}</p></div><p class="help">${esc(model.detail || "")}</p>`;
+      return;
+    }
+    const layout = this._layout[model.model] || this._layout.eu;
+    const page = layout.pages[model.layout];
+    const portrait = layout.size[1] > layout.size[0];
+    const notes = [];
+    let body;
+    if (page) {
+      const draw = new PanelDrawing(layout, page);
+      if (model.layout.startsWith("screensaver")) this._drawScreensaver(draw, model, portrait);
+      else this._drawCard(draw, model, page);
+      const slots = Object.keys(page).filter((id) => /^tEntity\d+$/.test(id)).length;
+      if (slots && model.items.length > slots) notes.push(this.t("previewOverflow", { n: model.items.length - slots, max: slots }));
+      body = draw.html;
+    } else body = this._drawList(model);
+    root.innerHTML = `<div class="screen ${portrait ? "portrait" : ""} ${page ? "" : "flow"}" aria-hidden="true"
+        style="aspect-ratio:${layout.size.join("/")};background:${model.theme?.background || model.background || "#000"}">${body}</div>
+      ${notes.map((text) => `<p class="note"><ha-icon icon="mdi:information-outline"></ha-icon><span>${esc(text)}</span></p>`).join("")}`;
+    const scan = this.shadowRoot.querySelector(".qr-scan");
+    if (scan && model.qr?.svg && this._qrIsTemplate) {
+      scan.innerHTML = model.qr.svg;
+      const caption = this.shadowRoot.getElementById("qr-caption");
+      if (caption) { caption.textContent = this.t(model.qr.too_long ? "qrTooLong" : "qrScan"); caption.classList.toggle("warn", model.qr.too_long); }
+    }
+  }
+
+  /** cardEntities, cardGrid, cardGrid2, cardQR at the positions of the display's page. */
+  _drawCard(draw, model, page) {
+    draw.text("tHeading", model.title);
+    ["bPrev", "bNext"].forEach((id, i) => { const nav = model.nav[i]; if (nav && nav.kind !== "delete") draw.icon(id, nav.icon, nav.color); });
+    const grid = model.layout.startsWith("cardGrid");
+    if (model.layout === "cardQR") {
+      const area = (model.items[1] && model.items[1].kind !== "delete") ? "m0" : "m1";
+      draw.raw(area, "p-qr", model.qr?.svg || '<ha-icon icon="mdi:qrcode"></ha-icon>');
+    }
+    model.items.forEach((item, i) => {
+      const n = i + 1;
+      if (item.kind === "delete" || !page[`tEntity${n}`]) return;
+      draw.icon(grid ? `bEntity${n}` : `tIcon${n}`, item.icon, item.color, item.font);
+      draw.text(`tEntity${n}`, item.name);
+      if (grid) return;
+      if (["light", "switch", "fan"].includes(item.kind)) draw.raw(`btOnOff${n}`, "p-toggle", `<i class="${item.value === "1" ? "on" : ""}"></i>`);
+      else if (item.kind === "shutter") ["bUp", "bStop", "bDown"].forEach((id, j) => draw.icon(`${id}${n}`, item.buttons[j].icon, item.buttons[j].enabled ? "#ffffff" : "#555555", 1));
+      else if (item.kind === "number") {
+        const [value, min, max] = item.value.split("|").map(Number);
+        const part = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
+        draw.raw(`hSlider${n}`, "p-slider", `<i style="width:${Math.round(part * 100)}%"></i>`);
+        draw.text(`nNum${n}`, Number.isFinite(value) ? String(value) : "");
+      } else draw.text(`bText${n}`, item.value, ["button", "input_sel"].includes(item.kind) ? "#03a9f4" : "#ffffff");
+    });
+  }
+
+  /** Which element shows which entity: the same rules as in the display's pages (weatherUpdate). */
+  _drawScreensaver(draw, model, portrait) {
+    const { items, theme, status } = model;
+    const colour = (id, fallback = "#ffffff") => theme[id] || fallback;
+    const show = (item, { icon, name, value }) => {
+      if (!item || item.kind === "delete") return;
+      if (icon) draw.icon(icon, item.icon, item.color);
+      if (name) draw.text(name, item.name, colour(name));
+      if (value) draw.text(value, item.value, colour(value === "tMainTextAlt" ? "tMainText" : value));
+    };
+    draw.text("tTime", model.time, colour("time"));
+    draw.text("tDate", model.date, colour("date"));
+    draw.text("tTimeAdd", model.timeAdd, colour("tTimeAdd"));
+    status.forEach((item, i) => { if (item) draw.icon(`tIcon${i + 1}`, item.icon, item.color, item.font); });
+    if (model.layout === "screensaver") {
+      const second = items[5] && items[5].kind !== "delete" && items[5].value !== "" ? items[5] : null;
+      show(items[0], second ? { icon: "tMainIconAlt", value: "tMainTextAlt" } : { icon: "tMainIcon", value: "tMainText" });
+      if (second) show(second, { icon: "tMainIconAlt2", value: "tMainTextAlt2" });
+      const shift = second && !portrait ? 1 : 0; // the second main entity takes the place of one forecast
+      for (let n = 1 + shift; n <= 4; n += 1) show(items[n - shift], { icon: `tF${n}Icon`, name: `tForecast${n}`, value: `tForecast${n}Val` });
+    } else if (model.layout === "screensaver2") {
+      show(items[0], { icon: "tMainIcon", value: "tMainText" });
+      for (let n = 1; n <= 3; n += 1) show(items[n], { icon: `d${n}Icon`, value: `d${n}Val` });
+      for (let n = 1; n <= 6; n += 1) show(items[n + 3], { icon: `e${n}Icon`, name: `e${n}Name`, value: `e${n}Val` });
+      for (let n = 1; n <= 5; n += 1) show(items[n + 9], { icon: `f${n}Icon` });
+    } else {
+      show(items[0], items[0]?.name ? { icon: "tMainIcon", name: "tMainText" } : { icon: "tMainIconAlt" });
+      show(items[1], items[1]?.name ? { icon: "tF1Icon", name: "tForecast1" } : { icon: "tF1IconAlt" });
+    }
+  }
+
+  /** Cards without a drawn page (thermostat, media, chart, …): title, main entity and rows. */
+  _drawList(model) {
+    const row = (item) => (item.kind === "delete" ? "" : `<div class="p-row"><span class="p-icon" style="color:${item.color || "#fff"}">${partsHtml(item.icon)}</span><span class="p-name">${esc(item.name)}</span><span class="p-state">${esc(["light", "switch", "fan"].includes(item.kind) ? (item.value === "1" ? "on" : "off") : item.value)}</span></div>`);
+    const main = model.main ? `<div class="p-big">${esc(model.title || model.main.name)}<small>${esc(model.main.value)}</small></div>` : `<div class="p-title">${esc(model.title)}</div>`;
+    return `${main}<div class="p-body">${model.items.slice(0, 8).map(row).join("")}</div>`;
   }
 
   _itemsHtml(path, items, context) {
@@ -691,7 +845,7 @@ class NSPanelCardEditor extends HTMLElement {
     const base = ["nspanels", this._panelName, "screensaver"];
     const screensaver = this._panelConf.screensaver || {};
     return `${this._formHtml(this._schema.screensaver, base, screensaver, null, "statusIcon")}
-      ${this._itemsHtml([...base, "entities"], screensaver.entities || [], "screensaver")}`;
+      ${this._itemsHtml([...base, "entities"], screensaver.entities || [], "screensaver")}${this._previewHtml()}`;
   }
 
   // Forms ---------------------------------------------------------------------------------------
@@ -826,30 +980,8 @@ class NSPanelCardEditor extends HTMLElement {
       <div class="issues" id="yaml-error" role="alert"></div></div>`;
   }
 
-  _previewHtml(card) {
-    const rows = (Array.isArray(card.entities) ? card.entities : []).slice(0, card.type === "cardGrid" ? 6 : 4).map((item, index) => {
-      const entity = typeof item?.entity === "string" ? item.entity : "";
-      const state = this._hass.states[entity];
-      let name = item?.name || state?.attributes?.friendly_name || entity;
-      if (entity.startsWith("navigate.")) name = item?.name || entity.slice(9);
-      if (entity.startsWith("iText.")) name = entity.slice(6);
-      if (entity === "delete") return `<div class="p-row empty"></div>`;
-      const own = typeof item?.icon === "string" && item.icon ? item.icon : "";
-      const icon = this._iconPreview(own, this._defaultIcons?.get(entity)).replace("mdi:shape-plus-outline", "mdi:checkbox-blank-circle-outline");
-      return `<div class="p-row"><span class="p-icon" data-color-of="${index}"><ha-icon icon="${esc(icon)}" ${own ? `data-own-icon="${esc(own)}"` : `data-default-icon-for="${esc(entity)}"`}></ha-icon></span><span class="p-name">${esc(typeof name === "string" ? name : "")}</span><span class="p-state">${esc(state ? state.state : "")}</span></div>`;
-    }).join("");
-    const main = card.entity ? this._hass.states[card.entity] : null;
-    // Wi-Fi: the panel shows the network (and the password, if chosen) when the card has no entities.
-    const wifi = card.type === "cardQR" && card.wifi && typeof card.wifi === "object" ? card.wifi : null;
-    const show = wifi ? wifi.show || "ssid" : "none";
-    const wifiRows = wifi && show !== "none" && !(Array.isArray(card.entities) && card.entities.length)
-      ? `<div class="p-row"><span class="p-icon"><ha-icon icon="mdi:wifi"></ha-icon></span><span class="p-name">${esc(this.t("wifiNetwork"))}</span><span class="p-state">${esc(wifi.ssid ?? "")}</span></div>`
-        + (show === "ssid_password" && (wifi.security || "WPA") !== "nopass" ? `<div class="p-row"><span class="p-icon"><ha-icon icon="mdi:key-variant"></ha-icon></span><span class="p-name">${esc(this.t("wifiPassword"))}</span><span class="p-state">••••••••</span></div>` : "")
-      : "";
-    const body = card.type === "cardQR" ? `<div class="p-qr-card"><div class="p-qr qr-live"><ha-icon icon="mdi:qrcode"></ha-icon></div><div class="p-qr-rows">${wifiRows}${rows}</div></div>`
-      : main ? `<div class="p-big">${esc(main.attributes.friendly_name || card.entity)}<small>${esc(main.state)}</small></div>${rows}`
-        : rows;
-    return `<div class="screen ${card.type === "cardGrid" ? "grid-screen" : ""}" aria-hidden="true"><div class="p-title">${esc(card.title || "")}</div><div class="p-body">${body}</div></div>`;
+  _previewHtml() {
+    return `<section class="preview" aria-label="${esc(this.t("preview"))}"><h3>${esc(this.t("preview"))}</h3><div id="card-preview"></div></section>`;
   }
 
   // Input lists ---------------------------------------------------------------------------------
@@ -956,17 +1088,12 @@ class NSPanelCardEditor extends HTMLElement {
     const root = this.shadowRoot;
     const ids = new Set();
     root.querySelectorAll("input[data-icons]").forEach((el) => { if (el.dataset.entity) ids.add(el.dataset.entity); });
-    root.querySelectorAll("[data-default-icon-for]").forEach((el) => { if (el.dataset.defaultIconFor) ids.add(el.dataset.defaultIconFor); });
     if (!ids.size) return;
     let icons;
     try { icons = (await this.ws("default_icons", { entities: [...ids] })).icons; } catch (err) { return; }
     if (!this._defaultIcons) this._defaultIcons = new Map();
     for (const [id, name] of Object.entries(icons)) this._defaultIcons.set(id, name);
     root.querySelectorAll("input[data-icons]").forEach((el) => this._updateIconField(el));
-    root.querySelectorAll("[data-default-icon-for]").forEach((el) => {
-      const name = this._defaultIcons.get(el.dataset.defaultIconFor);
-      if (name) el.setAttribute("icon", `mdi:${name}`);
-    });
   }
 
   /** Refresh the preview button, placeholder and state of an icon field after a change. */
@@ -1194,7 +1321,7 @@ class NSPanelCardEditor extends HTMLElement {
         if (option) this._setIconValue(el, option.dataset.name);
       });
     });
-    if (this._config) { this._fillDatalists(); this._loadDefaultIcons(); this._updateQr(); this._updateColors(); }
+    if (this._config) { this._fillDatalists(); this._loadDefaultIcons(); this._updateQr(); this._updatePreview(); }
     // Icon names of the panel font: unknown icons show what the panel shows (alert-circle-outline).
     if (root.querySelector("input[data-icons]")) {
       this._iconData().then(() => {
@@ -1779,20 +1906,27 @@ fieldset.items { border: 1px solid var(--divider-color); border-radius: var(--ra
 .schedule ol li { display: grid; grid-template-columns: 1fr 100px auto; gap: 8px; margin-bottom: 6px; }
 .preview { margin-top: 20px; }
 .preview h3 { font-size: 14px; color: var(--secondary-text-color); font-weight: 500; margin: 0 0 8px; }
-.screen { width: 100%; max-width: 480px; aspect-ratio: 3 / 2; background: #1c1c1c; color: #fff; border-radius: 10px; padding: 12px 16px;
-  display: flex; flex-direction: column; border: 6px solid #2b2b2b; }
-.p-title { text-align: center; font-size: 18px; margin-bottom: 8px; }
-.p-body { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
-.grid-screen .p-body { display: grid; grid-template-columns: repeat(3, 1fr); }
+.screen { container-type: inline-size; position: relative; box-sizing: content-box; width: calc(100% - 12px); max-width: 480px; aspect-ratio: 3 / 2;
+  background: #1c1c1c; color: #fff; border-radius: 10px; border: 6px solid #2b2b2b; overflow: hidden; }
+.screen.portrait { max-width: 320px; }
+.p-el { position: absolute; overflow: hidden; display: flex; align-items: center; }
+.p-text { font: 400 calc(var(--px) * .735) / 1.2 "Noto Sans", Roboto, sans-serif; white-space: pre; }
+.p-glyph { --mdc-icon-size: var(--px); line-height: 1; } .p-glyph span { font-size: calc(var(--px) * .735); }
+.p-glyph ha-icon { display: inline-flex; width: var(--px); height: var(--px); flex: none; }
+.p-toggle { justify-content: center; } .p-toggle i { width: 80%; height: 46%; border-radius: 99px; background: #555; position: relative; }
+.p-toggle i::after { content: ""; position: absolute; top: 10%; left: 5%; height: 80%; aspect-ratio: 1; border-radius: 50%; background: #ccc; }
+.p-toggle i.on { background: #03618c; } .p-toggle i.on::after { left: auto; right: 5%; background: #03a9f4; }
+.p-slider::before { content: ""; position: absolute; left: 0; right: 0; height: 8%; min-height: 3px; background: #555; }
+.p-slider i { position: relative; height: 8%; min-height: 3px; background: #03a9f4; }
+.p-qr { justify-content: center; background: #fff; --mdc-icon-size: 60cqw; color: #333; } .p-qr svg { width: 100%; height: 100%; display: block; }
+.p-failed { text-align: center; color: #bbb; padding: 16px; }
+.screen.flow { display: flex; flex-direction: column; gap: 8px; padding: 0; }
+.p-title { text-align: center; font-size: 18px; margin-top: 12px; }
+.p-body { flex: 1; display: flex; flex-direction: column; gap: 4px; overflow: hidden; padding: 0 16px; }
 .p-row { display: flex; align-items: center; gap: 10px; font-size: 15px; min-height: 28px; }
-.grid-screen .p-row { flex-direction: column; justify-content: center; font-size: 12px; text-align: center; }
-.p-icon { color: #44739e; width: 26px; display: inline-flex; justify-content: center; }
-.p-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .p-state { color: #bbb; }
-.grid-screen .p-state { display: none; }
-.p-big { text-align: center; font-size: 22px; display: flex; flex-direction: column; } .p-big small { color: #bbb; font-size: 14px; }
-.p-qr-card { display: flex; gap: 16px; align-items: center; flex: 1; }
-.p-qr { flex: none; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; --mdc-icon-size: 96px; background: #fff; border-radius: 4px; padding: 4px; color: #333; }
-.p-qr-rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.p-icon { width: 26px; display: inline-flex; justify-content: center; flex: none; }
+.p-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .p-state { color: #bbb; white-space: nowrap; }
+.p-big { text-align: center; font-size: 22px; display: flex; flex-direction: column; margin-top: 12px; } .p-big small { color: #bbb; font-size: 14px; white-space: pre-line; }
 .empty { color: var(--secondary-text-color); padding: 24px; text-align: center; }
 .yaml textarea { min-height: 50vh; }
 .toasts { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 10; width: min(560px, calc(100% - 32px)); }

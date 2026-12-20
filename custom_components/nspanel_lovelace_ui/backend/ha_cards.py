@@ -51,7 +51,18 @@ def get_screensaver_color_output(theme):
         colors.append(str(config_color))
     return "~".join(colors)
 
-class HAEntity(panel_cards.Entity):
+class _StateSource:
+    """self.ha: where states, templates, forecasts and history come from.
+
+    The panel's bridge to Home Assistant; the card editor's preview brings its own (preview.py).
+    """
+
+    @property
+    def ha(self):
+        return getattr(self.panel, "ha", None) or libs.home_assistant
+
+
+class HAEntity(_StateSource, panel_cards.Entity):
     def __init__(self, locale, config, panel):
         super().__init__(locale, config, panel)
 
@@ -69,7 +80,7 @@ class HAEntity(panel_cards.Entity):
         if not isinstance(overwrite, dict):
             return overwrite
         if status_entity:
-            status_data = libs.home_assistant.get_entity_data(status_entity)
+            status_data = self.ha.get_entity_data(status_entity)
             state = status_data.get("state", "off") if status_data else "off"
         else:
             state = "off"
@@ -79,16 +90,16 @@ class HAEntity(panel_cards.Entity):
         for field in ("color", "icon", "value", "name", "speed", "state_template"):
             template = self.config.get(field)
             if field == "state_template" and isinstance(template, str) and template:
-                libs.home_assistant.cache_template(template, self.entity_id)
+                self.ha.cache_template(template, self.entity_id)
             elif template_of(template):
-                libs.home_assistant.cache_template(template_of(template), self.entity_id)
+                self.ha.cache_template(template_of(template), self.entity_id)
 
     def render(self, cardType=""):
         self.weather_condition = None
         # AppDaemon compatibility: a true condition hides the item entirely.
         condition = self.config.get("state_template")
         if isinstance(condition, str) and condition:
-            condition = libs.home_assistant.get_template(condition, self.entity_id)
+            condition = self.ha.get_template(condition, self.entity_id)
         if (condition is True
                 or (isinstance(condition, str) and condition.strip().lower() in ("true", "on", "yes", "1"))
                 or (type(condition) in (int, float) and condition != 0)):
@@ -99,7 +110,7 @@ class HAEntity(panel_cards.Entity):
         for field in ("name", "icon", "color"):
             configured = self.config.get(field)
             if template_of(configured):
-                resolved = libs.home_assistant.get_template(template_of(configured), self.entity_id)
+                resolved = self.ha.get_template(template_of(configured), self.entity_id)
                 # Icon templates render literal text with optional <I>mdi:...</I> tags.
                 # Keep this marker at the renderer boundary, not in the shared cache.
                 if field == "icon" and resolved is not None:
@@ -135,7 +146,7 @@ class HAEntity(panel_cards.Entity):
 
         # get data from HA
         status_entity = self.config.get("status")
-        data = libs.home_assistant.get_entity_data(status_entity if status_entity else self.entity_id)
+        data = self.ha.get_entity_data(status_entity if status_entity else self.entity_id)
         if data:
             self.state = data.get("state")
             self.attributes = data.get("attributes", [])
@@ -277,7 +288,7 @@ class HAEntity(panel_cards.Entity):
             case 'sensor':
                 device_class = self.attributes.get("device_class", "")
                 unit_of_measurement = self.attributes.get("unit_of_measurement", "")
-                value = format_sensor_value(self.state, libs.home_assistant.sensor_display_precision.get(status_entity or self.entity_id))
+                value = format_sensor_value(self.state, self.ha.sensor_display_precision.get(status_entity or self.entity_id))
                 # limit value to 4 chars on us-p
                 if self.panel.model == "us-p" and cardType == "cardEntities":
                     value = value[:4]
@@ -299,7 +310,7 @@ class HAEntity(panel_cards.Entity):
                 # Condition shown by this item (today or a forecast entry) and whether it is night:
                 # drives the icon, its colour and the colour picture of firmware 55+.
                 condition = self.state
-                night = weather.sun_is_down(libs.home_assistant.get_entity_data("sun.sun"))
+                night = weather.sun_is_down(self.ha.get_entity_data("sun.sun"))
 
                 # settings for forecast
                 forecast_type = None
@@ -312,7 +323,7 @@ class HAEntity(panel_cards.Entity):
                     pos = self.config.get("hour")
                     datetime_format = "H:mm"
                 if forecast_type:
-                    forecast = libs.home_assistant.get_forecast(self.entity_id, forecast_type).get(self.entity_id,{}).get("forecast", [])
+                    forecast = self.ha.get_forecast(self.entity_id, forecast_type).get(self.entity_id,{}).get("forecast", [])
                     if len(forecast) > pos:
                         forcast_pos = forecast[pos]
                         forcast_condition = forcast_pos.get("condition", "")
@@ -341,7 +352,7 @@ class HAEntity(panel_cards.Entity):
                 value = str(self.state)
 
         if template_of(self.value_overwrite):
-            resolved = libs.home_assistant.get_template(template_of(self.value_overwrite), self.entity_id)
+            resolved = self.ha.get_template(template_of(self.value_overwrite), self.entity_id)
             value = "" if resolved is None else resolved
 
 
@@ -362,7 +373,7 @@ def large_icon_font_id(settings):
     return settings.get("largeIconFontId", default)
 
 
-class HACard(panel_cards.Card):
+class HACard(_StateSource, panel_cards.Card):
     def __init__(self, locale, config, panel):
         super().__init__(locale, config, panel)
         # Generate Entity for each Entity in Config
@@ -503,11 +514,11 @@ class QRCard(HACard):
         """Plain text, a template (ha: …), an entity state or a secret (resolved when the file was loaded)."""
         password = self.wifi.get("password")
         if password in (None, "") and self.wifi.get("passwordEntity"):
-            data = libs.home_assistant.get_entity_data(self.wifi["passwordEntity"])
+            data = self.ha.get_entity_data(self.wifi["passwordEntity"])
             password = data.get("state") if data and data.get("state") not in ("unknown", "unavailable") else ""
         password = "" if password is None else str(password)
         if password.startswith("ha:"):
-            resolved = libs.home_assistant.get_template(password, self.iid)
+            resolved = self.ha.get_template(password, self.iid)
             password = "" if resolved is None else str(resolved)
         return password
 
@@ -534,7 +545,7 @@ class QRCard(HACard):
         else:
             qrcode = str(self.qrcode)
             if template_of(qrcode):
-                resolved = libs.home_assistant.get_template(template_of(qrcode), self.iid)
+                resolved = self.ha.get_template(template_of(qrcode), self.iid)
                 qrcode = "" if resolved is None else str(resolved)
         if len(qrcode.encode("utf-8")) > wifi_qr.QR_MAX_BYTES:
             logging.warning("cardQR %r: the code has %d bytes, the panel keeps only %d - shorten it",
@@ -563,7 +574,7 @@ class ChartCard(HACard):
 
     def render(self):
         entity_id = self.config.get("entity", "")
-        data = libs.home_assistant.get_entity_data(entity_id) or {}
+        data = self.ha.get_entity_data(entity_id) or {}
         attributes = data.get("attributes") or {}
         title = self.title or attributes.get("friendly_name", entity_id)
         prefix = f"{title}~{self.gen_nav()}~"
@@ -572,7 +583,7 @@ class ChartCard(HACard):
         span = self._span()
         end = datetime.datetime.now(datetime.timezone.utc)
         start = end - span
-        points = [(when, value) for when, state in libs.home_assistant.get_history(entity_id, start, end)
+        points = [(when, value) for when, state in self.ha.get_history(entity_id, start, end)
                   if (value := charts.to_float(state)) is not None]
         try:
             zone = ZoneInfo(self.panel.settings.get("timeZone", ""))
@@ -609,7 +620,7 @@ class PowerCard(HACard):
             result += e.render() or "~delete~~~~~"
             speed_input = e.config.get("speed", 0)
             if isinstance(speed_input, str) and (speed_input.startswith("ha:") or "{{" in speed_input or "{%" in speed_input):
-                speed_input = libs.home_assistant.get_template(speed_input, e.entity_id)
+                speed_input = self.ha.get_template(speed_input, e.entity_id)
             try:
                 numeric = float(speed_input)
                 # The TFT supports signed speeds: negative values reverse flow.

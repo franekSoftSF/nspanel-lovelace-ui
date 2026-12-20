@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import hashlib
+import logging
 import os
 from pathlib import Path
 import tempfile
@@ -23,7 +24,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import TemplateError
 from homeassistant.helpers.template import Template
 
-from . import editor_schema
+from . import editor_schema, preview
 from .backend import wifi as wifi_qr
 from .config import ConfigError, _parse_lenient, read_secrets, resolve_path
 from .const import CONF_CONFIG_FILE, DOMAIN
@@ -36,6 +37,11 @@ HEADER = ("# NSPanel Lovelace UI configuration - saved by the card editor of the
           "# The previous version is kept next to this file as {name}.bak\n")
 BACKUPS = 5
 DATA_EDITOR = f"{DOMAIN}_editor"
+PREVIEW_REQUEST = {vol.Required("config"): dict, vol.Required("panel"): str,
+                   vol.Required("section"): vol.In(["cards", "hiddenCards", "screensaver"]),
+                   vol.Optional("index", default=0): int}
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _revision(raw: bytes) -> str:
@@ -111,7 +117,7 @@ async def async_setup_editor(hass: HomeAssistant) -> None:
     hass.data[DATA_EDITOR] = True
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(FRONTEND_DIR), cache_headers=False)])
-    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_colors, ws_validate, ws_save, ws_reload, ws_yaml,
+    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_layout, ws_preview, ws_validate, ws_save, ws_reload, ws_yaml,
                     ws_wifi):
         websocket_api.async_register_command(hass, command)
 
@@ -216,19 +222,38 @@ def ws_default_icons(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
 
 
 @websocket_api.require_admin
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/editor/colors",
-                                  vol.Required("items"): [dict]})
-@callback
-def ws_colors(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Icon colours of the card preview (#rrggbb per item), by the rules the panel uses."""
-    def render(template: str) -> Any:
-        try:
-            return Template(template, hass).async_render()
-        except TemplateError:
-            return None
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/editor/layout"})
+@websocket_api.async_response
+async def ws_layout(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Where the display draws each element of a page, per panel model."""
+    connection.send_result(msg["id"], await hass.async_add_executor_job(editor_schema.panel_layout))
 
-    colors = [editor_schema.item_color(item, hass.states.get, render) for item in msg["items"][:50]]
-    connection.send_result(msg["id"], {"colors": colors})
+
+async def _preview(hass: HomeAssistant, msg: dict[str, Any]) -> dict[str, Any]:
+    """Model of one card for the preview; templates are results here, never code."""
+    config, section, index = msg["config"], msg["section"], msg["index"]
+    secrets = await _secrets(hass)
+    await hass.async_add_executor_job(preview.warm_up, preview.locale_of(config, msg["panel"]))
+    path = ["nspanels", msg["panel"], section] + ([index] if section != "screensaver" else [])
+    try:
+        model, _, code = preview.build_model(hass, config, msg["panel"], section, index, secrets=secrets)
+    except Exception as err:  # noqa: BLE001 - a half-edited card must not break the editor
+        _LOGGER.debug("Preview failed", exc_info=True)
+        return {"layout": "failed", "items": [], "templates": [], "issues": [], "detail": f"{type(err).__name__}: {err}"}
+    if code is not None:
+        svg = await hass.async_add_executor_job(_qr_or_none, code) if code else None
+        model["qr"] = {"svg": svg, "too_long": _too_long(code)}
+    model["issues"] = [editor_schema.Issue([*path, *row["path"]], row["error"], "warning",
+                                           {"detail": row["detail"]}).as_dict()
+                       for row in model["templates"] if "error" in row]
+    return model
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/editor/preview", **PREVIEW_REQUEST})
+@websocket_api.async_response
+async def ws_preview(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    connection.send_result(msg["id"], await _preview(hass, msg))
 
 
 @websocket_api.require_admin
@@ -303,6 +328,13 @@ def _qr_svg(text: str) -> str:
     # fixed width/height, so the picture scales with its box.
     return segno.make(text, error="m", encoding="utf-8").svg_inline(
         scale=5, border=2, dark="#000", light="#fff", omitsize=True)
+
+
+def _qr_or_none(text: str) -> str | None:
+    try:
+        return _qr_svg(text[:2000])
+    except Exception:  # noqa: BLE001 - e.g. segno missing or text too long
+        return None
 
 
 @websocket_api.require_admin
