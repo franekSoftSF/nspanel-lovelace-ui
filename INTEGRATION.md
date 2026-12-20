@@ -110,12 +110,105 @@ is broken, so you can fix it there.
 - **Reload panels:** reloads the integration with the saved file, without restarting Home Assistant.
   With unsaved changes it asks first (save and reload / reload without saving); leaving the page with
   unsaved changes asks too.
-- **Undo / redo** (Ctrl+Z / Ctrl+Y), **load from file**, a simple preview of the card.
+- **Undo / redo** (Ctrl+Z / Ctrl+Y), **load from file**.
 - English and Polish (the Home Assistant language), light and dark theme, phone layout.
 
-The preview of a card under its form:
+### Card wizard
+
+**Add card → From devices / scripts** makes ready cards from what is in Home Assistant:
+
+| Pattern | Card |
+|---|---|
+| Scripts | a grid of the chosen scripts; a script with required fields is called as an action with those fields in `data` (you fill them in) |
+| Vacuum | a grid with the vacuum and buttons for the actions it supports (`supported_features`): Start/Pause, Stop, dock, spot, locate |
+| Lights in an area | a list of the area's lights |
+| Covers | a list of the area's or the chosen covers |
+| Climate, media player, alarm | the thermostat, media or alarm card for each chosen entity |
+
+Action buttons are ordinary `service.<domain>.<action>` items with static `data`. Start and Pause share
+one place: `state_not: cleaning` and `state: cleaning` of the vacuum (as `status`) show the one that makes
+sense, for example:
+
+```yaml
+- entity: service.vacuum.start
+  name: Start
+  icon: mdi:play
+  status: vacuum.living_room
+  state_not: cleaning
+  data: {entity_id: vacuum.living_room}
+- entity: service.vacuum.pause
+  name: Pause
+  icon: mdi:pause
+  status: vacuum.living_room
+  state: cleaning
+  data: {entity_id: vacuum.living_room}
+```
+
+More items than a page shows (grid 8, US portrait 9; list 4, US portrait 6) are split into several cards
+one after another, so the arrows lead from one to the next. Names are in the language of the editor (short
+names in English and Polish, Home Assistant's names of the actions in other languages), at most 30
+characters. The wizard only adds cards to the editor: it creates nothing in Home Assistant (no scripts,
+no helpers), Undo removes the added cards, and they are kept only after **Save**.
+
+### Preview
+
+Under the form of a card and of the screensaver. Home Assistant renders the card with the same code that
+sends it to the panel, so the preview shows what the panel would show now, with unsaved changes:
+
+- templates as their results (never `{{ … }}`), states, icons, colours and hidden items as on the panel;
+- the positions of the display pages for the selected model (EU, US landscape, US portrait): the 3×2 or
+  4×2 grid by the number of visible items, entity rows with their controls, navigation arrows (none on a
+  hidden card or a single card), the QR code at its place, the screensaver with time, date, status icons
+  and the alternative layout;
+- other cards (thermostat, media, chart, alarm, power, unlock) as a simple list, also with results;
+- a template that fails, or gives a colour or icon the panel cannot use, is marked at its field; the
+  panel uses the default there, and so does the preview;
+- a Wi-Fi password is never sent to the browser (the code comes as a picture, the row as dots).
+
+The preview is live: it changes with the editor and whenever an entity it shows changes in Home
+Assistant – entities of the card, `status` entities and entities read by its templates (also all
+states of a domain, `states.light`). Templates with the time (`now()`) and the screensaver follow the
+clock each minute. At most two updates a second, the newest state wins. When the connection to Home
+Assistant is lost the preview says so and resumes by itself.
 
 ![Card preview in the editor](images/editor/preview.png)
+
+### Template editor
+
+The **{ }** button next to a name, icon, colour or other field that takes a template opens the template
+editor with three kinds of value:
+
+- **Value** – a fixed text, icon (`mdi:…`) or colour (colour picker or `[r, g, b]`);
+- **HA template** – a Home Assistant template (Jinja). Home Assistant checks and renders it while you type,
+  like for the panel: the result (an icon for icons, a colour sample for colours), a syntax or rendering
+  error, a result the panel cannot use (no colour, an icon not in the panel font), the entities it uses
+  and whether it depends on the time;
+- **From entity** – the state or an attribute of an entity, with an optional **default value** for when it
+  has none (`unknown`, `unavailable`, no attribute).
+
+Every kind is saved as before: a value, or an ordinary template (`ha:{{ … }}`), so `panels.yaml` keeps
+its format and works without the editor. *From entity* writes for example
+`ha:{{ states('sensor.example') if has_value('sensor.example') else "none" }}` and recognises it again.
+With the [simulation](#simulation) on, results use the simulated states.
+
+### Simulation
+
+**Simulation** above the preview shows the card with other states, without touching Home Assistant:
+the states exist only in the preview, nothing is run (also no scripts) or changed, and nothing is saved
+to the file. Useful for a card that changes with a state you cannot easily cause (a vacuum cleaning, an
+alarm triggered, a running script).
+
+- The list has the entities of the card and its `status` entities, the entities its templates read,
+  entity IDs written in its templates (also in a branch that did not run) that exist in Home Assistant,
+  and the entities you add. It is found again after each change of the card.
+- States to choose from by domain: on/off (script, automation, switch, light, input_boolean,
+  binary_sensor, …), the options of a select, the HVAC modes of a climate entity, the standard states
+  of a cover, media player, timer, lock, vacuum, alarm panel, person and weather, *now* for scenes and
+  buttons (last used); a slider for number and input_number. Always also `unknown`, `unavailable` and
+  your own value.
+- Attributes can be changed as JSON (for example `brightness` of a light).
+- **Template results** lists the result of each template of the card, with a colour sample for colours.
+- Entities you do not simulate stay live.
 
 ## Wi-Fi QR code
 
@@ -259,6 +352,35 @@ and flash it with the **Display firmware** update entity of each panel. Building
 MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HMI/FIRMWARE.md).
 
 ## Changelog
+
+### 5.2.16
+- Card editor: [card wizard](#card-wizard) in **Add card → From devices / scripts** – scripts (also with
+  required fields), a vacuum with buttons by its supported features (Start/Pause in one place), lights of
+  an area, covers, climate, media and alarm cards; split into several cards when a page is full. Only
+  ordinary configuration is added; nothing is created in Home Assistant.
+
+### 5.2.15
+- Card editor: [template editor](#template-editor) for names, icons, colours and other template fields –
+  value, HA template or from an entity with a default value, checked and rendered by Home Assistant while
+  you type (result, errors, used entities, icon and colour samples). Saved as ordinary values and
+  templates; the YAML format does not change.
+
+### 5.2.14
+- Card editor: [simulation](#simulation) of states in the preview – entities of the card, of its
+  templates and added by hand, states proposed by domain, attributes, template results with colour
+  samples. Nothing in Home Assistant is run or changed.
+
+### 5.2.13
+- Card editor: the [preview](#preview) is live – it follows the entities the card and its templates use
+  and the clock (at most two updates a second), says when the connection is lost and resumes by itself.
+
+### 5.2.12
+- Card editor: the [preview](#preview) is rendered by Home Assistant like for the panel – template
+  results instead of template code, the positions of the display pages for EU, US landscape and US
+  portrait, hidden items, arrows, hidden cards, the QR card (also with a template) and the screensaver;
+  template errors and unusable results are shown at their field.
+- Tests: the messages sent to the panel are recorded for all card types and models (a change of
+  the panel's code that changes them fails the tests).
 
 ### 5.2.11
 - Card editor:

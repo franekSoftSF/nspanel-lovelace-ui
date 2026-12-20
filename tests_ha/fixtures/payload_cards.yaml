@@ -1,0 +1,64 @@
+# Generic cards for the payload snapshots (test_payloads.py) and the preview tests.
+screensaver:
+  entities:
+    - {entity: weather.home}
+    - {entity: weather.home, day: 1}
+    - {entity: weather.home, hour: 2, attribute: humidity, unit: "%"}
+    - {entity: sensor.temperature, name: "ha:{{ 'In' if is_state('switch.b', 'on') else 'Out' }}", icon: mdi:thermometer, color: [10, 200, 30]}
+    - {entity: sensor.energy, state_template: "{{ is_state('switch.a', 'on') }}"}
+    - {entity: switch.a}
+  statusIcon1: {entity: binary_sensor.door, icon: {"on": mdi:door-open, "off": mdi:door-closed}, color: {"on": [255, 0, 0], "off": [0, 255, 0]}, font: medium-icon}
+  statusIcon2: {entity: light.lamp, font: large}
+  theme: {background: [0, 0, 0], time: [200, 200, 200]}
+cards:
+  - type: cardEntities
+    title: Rows
+    key: rows
+    entities:
+      - {entity: light.lamp}
+      - {entity: switch.a, name: "{{ 'Switch ' ~ states('switch.a') }}", color: "#079d09"}
+      - {entity: cover.blind}
+      - {entity: number.level, color: {"5": [1, 2, 200]}}
+      - {entity: input_select.mode}
+      - {entity: timer.tea}
+      - {entity: fan.air, color: "rgb(1, 200, 30)"}
+      - {entity: sensor.temperature}
+      - {entity: sensor.missing}
+      - {entity: delete}
+      - {entity: "iText.Hello", name: Text, icon: mdi:home}
+      - {entity: navigate.hidden}
+      - {entity: navigate.nowhere}
+  - type: cardGrid
+    title: Scripts
+    key: scripts
+    entities:
+      - {entity: script.evening, name: "ha: {{ 'Running' if is_state('script.evening', 'on') else 'Evening' }}", icon: "ha: {{ 'mdi:stop' if is_state('script.evening', 'on') else 'mdi:play' }}", color: "ha: {{ [255, 180, 0] if is_state('script.evening', 'on') else [0, 200, 80] }}"}
+      - {entity: script.vacuum_toggle, status: vacuum.robot, name: "ha: {{ 'Pause' if is_state('vacuum.robot', 'cleaning') else 'Start' }}", icon: "ha: {{ 'mdi:pause' if is_state('vacuum.robot', 'cleaning') else 'mdi:play' }}"}
+      - {entity: sensor.temperature}
+      - {entity: sensor.energy, font: small, icon: "ha:<I>mdi:flash</I> {{ states('sensor.energy') }}"}
+      - {entity: navigate.rows, status: switch.b, icon: mdi:menu}
+      - {entity: service.vacuum.start, name: Start, icon: mdi:play, status: vacuum.robot, state_not: cleaning, data: {entity_id: vacuum.robot}}
+      - {entity: service.vacuum.pause, name: Pause, icon: mdi:pause, status: vacuum.robot, state: cleaning, data: {entity_id: vacuum.robot}}
+  - type: cardGrid
+    title: Eight
+    entities:
+      - {entity: light.lamp, font: large-icon}
+      - {entity: switch.a, font: medium}
+      - {entity: switch.b, icon: {"on": mdi:power-plug, "off": mdi:power-plug-off}}
+      - {entity: lock.door}
+      - {entity: scene.movie}
+      - {entity: button.restart}
+      - {entity: media_player.tv}
+      - {entity: alarm_control_panel.home}
+      - {entity: person.somebody}
+      - {entity: climate.room}
+  - {type: cardQR, title: Text, qrCode: "ha:{{ 'https://example.com/' ~ states('switch.a') }}", entities: [{entity: switch.a}]}
+  - {type: cardQR, title: Guests, wifi: {ssid: "Guest Wi-Fi", password: "Example;123", show: ssid_password}}
+  - {type: cardPower, title: Power, entities: [{entity: sensor.energy}, {entity: sensor.energy, speed: "{{ 5 * 4 }}"}, {entity: delete}, {entity: sensor.temperature, speed: -10}]}
+  - {type: cardMedia, title: TV, entity: media_player.tv, entities: [{entity: switch.a}]}
+  - {type: cardThermo, entity: climate.room}
+  - {type: cardAlarm, title: Alarm, entity: alarm_control_panel.home}
+  - {type: cardUnlock, title: Unlock, pin: 1234, destination: navigate.hidden}
+hiddenCards:
+  - {type: cardEntities, title: Hidden, key: hidden, navItem1: {icon: mdi:home, color: [1, 200, 3]}, entities: [{entity: binary_sensor.door}, {entity: sun.sun}]}
+  - {type: cardEntities, title: Nav, key: nav, navItem1: {entity: light.lamp}, navItem2: {entity: navigate.rows, icon: mdi:menu}, entities: [{entity: input_text.note}, {entity: climate.room}, {entity: media_player.tv}]}

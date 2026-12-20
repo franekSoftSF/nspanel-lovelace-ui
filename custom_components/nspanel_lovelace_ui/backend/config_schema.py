@@ -288,6 +288,12 @@ MESSAGES = {
     "qr_too_long": L("The panel shows codes up to {max} bytes; this one has {length}.",
                      "Panel pokazuje kody do {max} bajtów; ten ma {length}."),
     "secret_missing": L("{name} is not in secrets.yaml.", "Brak {name} w secrets.yaml."),
+    "template_error": L("The template does not work, the panel uses the default. {detail}",
+                        "Szablon nie działa, panel użyje wartości domyślnej. {detail}"),
+    "template_color": L("The template must give a colour such as [255, 180, 0]; it gives: {detail}",
+                        "Szablon musi dać kolor, np. [255, 180, 0]; daje: {detail}"),
+    "template_icon": L("The panel font has no icon {detail}; the panel shows alert-circle-outline.",
+                       "Font panelu nie ma ikony {detail}; panel pokaże alert-circle-outline."),
     "icon_unknown": L("{icon} is not in the panel icon font (MDI 7.4.47); the panel shows alert-circle-outline.",
                       "Ikony {icon} nie ma w foncie panelu (MDI 7.4.47); panel pokaże alert-circle-outline."),
 }

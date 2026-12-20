@@ -110,12 +110,104 @@ gdy plik jest błędny, żeby można go było w nim poprawić.
 - **Przeładuj panele:** przeładowuje integrację z zapisanym plikiem, bez restartu Home Assistant. Przy
   niezapisanych zmianach najpierw pyta (zapisz i przeładuj / przeładuj bez zapisu); wyjście ze strony z
   niezapisanymi zmianami też wymaga potwierdzenia.
-- **Cofnij / ponów** (Ctrl+Z / Ctrl+Y), **wczytaj z pliku**, prosty podgląd karty.
+- **Cofnij / ponów** (Ctrl+Z / Ctrl+Y), **wczytaj z pliku**.
 - Po angielsku i po polsku (według języka Home Assistant), motyw jasny i ciemny, układ na telefon.
 
-Podgląd karty pod formularzem:
+### Kreator kart
+
+**Dodaj kartę → Z urządzenia / skryptów** tworzy gotowe karty z tego, co jest w Home Assistant:
+
+| Wzorzec | Karta |
+|---|---|
+| Skrypty | siatka wybranych skryptów; skrypt z wymaganymi polami jest wywoływany jako akcja z tymi polami w `data` (wpisujesz je) |
+| Odkurzacz | siatka z odkurzaczem i przyciskami akcji, które obsługuje (`supported_features`): Start/Pauza, Stop, do bazy, miejscowo, zlokalizuj |
+| Światła w obszarze | lista świateł obszaru |
+| Rolety | lista rolet obszaru albo wybranych |
+| Klimatyzacja, odtwarzacz, alarm | karta termostatu, odtwarzacza albo alarmu dla każdej wybranej encji |
+
+Przyciski akcji to zwykłe elementy `service.<domena>.<akcja>` ze stałym `data`. Start i Pauza zajmują
+jedno miejsce: `state_not: cleaning` i `state: cleaning` odkurzacza (jako `status`) pokazują ten, który ma
+sens, na przykład:
+
+```yaml
+- entity: service.vacuum.start
+  name: Start
+  icon: mdi:play
+  status: vacuum.living_room
+  state_not: cleaning
+  data: {entity_id: vacuum.living_room}
+- entity: service.vacuum.pause
+  name: Pauza
+  icon: mdi:pause
+  status: vacuum.living_room
+  state: cleaning
+  data: {entity_id: vacuum.living_room}
+```
+
+Więcej elementów, niż mieści strona (siatka 8, US pionowy 9; lista 4, US pionowy 6), kreator dzieli na
+kilka kolejnych kart, więc strzałki prowadzą od jednej do następnej. Nazwy są w języku edytora (krótkie
+po angielsku i po polsku, w innych językach nazwy akcji z Home Assistant), najwyżej 30 znaków. Kreator
+tylko dodaje karty do edytora: nic nie tworzy w Home Assistant (żadnych skryptów ani pomocników), Cofnij
+usuwa dodane karty, a zapisują się dopiero po **Zapisz**.
+
+### Podgląd
+
+Pod formularzem karty i wygaszacza. Home Assistant wylicza kartę tym samym kodem, który wysyła ją do
+panelu, więc podgląd pokazuje to, co panel pokazałby teraz, razem z niezapisanymi zmianami:
+
+- szablony jako ich wyniki (nigdy `{{ … }}`), stany, ikony, kolory i ukryte elementy jak na panelu;
+- położenie elementów stron ekranu dla wybranego modelu (EU, US poziomy, US pionowy): siatka 3×2 albo
+  4×2 według liczby widocznych elementów, wiersze encji z ich przyciskami, strzałki nawigacji (bez nich
+  na ukrytej karcie i przy jednej karcie), kod QR na swoim miejscu, wygaszacz z godziną, datą, ikonami
+  statusu i układem alternatywnym;
+- pozostałe karty (termostat, media, wykres, alarm, moc, odblokowanie) jako prosta lista, też z wynikami;
+- szablon, który nie działa albo daje kolor lub ikonę, których panel nie użyje, jest oznaczony przy swoim
+  polu; panel użyje tam wartości domyślnej, podgląd też;
+- hasło Wi-Fi nigdy nie trafia do przeglądarki (kod przychodzi jako obraz, wiersz jako kropki).
+
+Podgląd działa na żywo: zmienia się razem z edytorem i przy każdej zmianie encji, którą pokazuje, w
+Home Assistant – encji karty, encji `status` i encji odczytanych przez szablony (także wszystkich stanów
+domeny, `states.light`). Szablony z czasem (`now()`) i wygaszacz zmieniają się co minutę. Najwyżej dwie
+aktualizacje na sekundę, wygrywa najnowszy stan. Po utracie połączenia z Home Assistant podgląd o tym
+mówi i wznawia się sam.
 
 ![Podgląd karty w edytorze](images/editor/preview.png)
+
+### Edytor szablonów
+
+Przycisk **{ }** przy nazwie, ikonie, kolorze lub innym polu, które przyjmuje szablon, otwiera edytor
+szablonu z trzema rodzajami wartości:
+
+- **Wartość** – stały tekst, ikona (`mdi:…`) albo kolor (próbnik albo `[r, g, b]`);
+- **Szablon HA** – szablon Home Assistant (Jinja). Home Assistant sprawdza go i wylicza podczas pisania,
+  tak jak dla panelu: wynik (przy ikonach ikona, przy kolorach próbka koloru), błąd składni albo
+  wyliczania, wynik, którego panel nie użyje (to nie kolor, ikony nie ma w foncie panelu), używane encje
+  i to, czy zależy od czasu;
+- **Z encji** – stan albo atrybut encji, z opcjonalną **wartością domyślną** na czas, gdy encja nie ma
+  wartości (`unknown`, `unavailable`, brak atrybutu).
+
+Każdy rodzaj zapisuje się jak dotąd: jako wartość albo zwykły szablon (`ha:{{ … }}`), więc `panels.yaml`
+ma ten sam format i działa bez edytora. *Z encji* zapisuje na przykład
+`ha:{{ states('sensor.example') if has_value('sensor.example') else "brak" }}` i rozpoznaje to ponownie.
+Przy włączonej [symulacji](#symulacja) wyniki używają symulowanych stanów.
+
+### Symulacja
+
+**Symulacja** nad podglądem pokazuje kartę przy innych stanach, bez ruszania Home Assistant: stany są
+tylko w podglądzie, nic się nie uruchamia (także skrypty) ani nie zmienia i nic nie zapisuje się w pliku.
+Przydaje się dla karty, która zmienia się przy stanie trudnym do wywołania (odkurzacz w trakcie
+sprzątania, wyzwolony alarm, działający skrypt).
+
+- Lista zawiera encje karty i jej encje `status`, encje odczytane przez szablony, identyfikatory encji
+  wpisane w szablony (także w gałęzi, która się nie wykonała), które istnieją w Home Assistant, oraz
+  encje dodane przez Ciebie. Jest wyszukiwana od nowa po każdej zmianie karty.
+- Stany do wyboru według domeny: on/off (script, automation, switch, light, input_boolean,
+  binary_sensor, …), opcje selecta, tryby HVAC klimatyzacji, standardowe stany rolety, odtwarzacza,
+  timera, zamka, odkurzacza, alarmu, osoby i pogody, *teraz* dla scen i przycisków (ostatnie użycie);
+  suwak dla number i input_number. Zawsze także `unknown`, `unavailable` i własna wartość.
+- Atrybuty można zmienić jako JSON (na przykład `brightness` światła).
+- **Wyniki szablonów** pokazują wynik każdego szablonu karty, przy kolorach z próbką koloru.
+- Encje, których nie symulujesz, dalej działają na żywo.
 
 ## Kod QR Wi-Fi
 
@@ -257,6 +349,35 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.16
+- Edytor kart: [kreator kart](#kreator-kart) w **Dodaj kartę → Z urządzenia / skryptów** – skrypty (także z
+  wymaganymi polami), odkurzacz z przyciskami według obsługiwanych funkcji (Start/Pauza w jednym
+  miejscu), światła obszaru, rolety, karty klimatyzacji, odtwarzacza i alarmu; podział na kilka kart, gdy
+  strona jest pełna. Dodaje tylko zwykłą konfigurację; nic nie tworzy w Home Assistant.
+
+### 5.2.15
+- Edytor kart: [edytor szablonów](#edytor-szablonów) dla nazw, ikon, kolorów i innych pól z szablonem –
+  wartość, szablon HA albo stan encji z wartością domyślną, sprawdzane i wyliczane przez Home Assistant
+  podczas pisania (wynik, błędy, używane encje, próbki ikon i kolorów). Zapisuje zwykłe wartości i
+  szablony; format YAML się nie zmienia.
+
+### 5.2.14
+- Edytor kart: [symulacja](#symulacja) stanów w podglądzie – encje karty, jej szablonów i dodane ręcznie,
+  stany proponowane według domeny, atrybuty, wyniki szablonów z próbkami kolorów. Nic w Home Assistant
+  się nie uruchamia ani nie zmienia.
+
+### 5.2.13
+- Edytor kart: [podgląd](#podgląd) działa na żywo – śledzi encje używane przez kartę i jej szablony oraz
+  zegar (najwyżej dwie aktualizacje na sekundę), mówi o utracie połączenia i wznawia się sam.
+
+### 5.2.12
+- Edytor kart: [podgląd](#podgląd) wylicza Home Assistant tak jak dla panelu – wyniki szablonów zamiast
+  ich kodu, położenie elementów stron ekranu dla EU, US poziomego i US pionowego, ukryte elementy,
+  strzałki, ukryte karty, karta QR (także z szablonem) i wygaszacz; błędy szablonów i wyniki, których
+  panel nie użyje, są pokazane przy swoim polu.
+- Testy: komunikaty wysyłane do panelu są zapisane dla wszystkich typów kart i modeli (zmiana kodu
+  panelu, która je zmienia, nie przejdzie testów).
 
 ### 5.2.11
 - Edytor kart:
