@@ -113,6 +113,43 @@ is broken, so you can fix it there.
 - **Undo / redo** (Ctrl+Z / Ctrl+Y), **load from file**.
 - English and Polish (the Home Assistant language), light and dark theme, phone layout.
 
+### Card wizard
+
+**Add card → From devices / scripts** makes ready cards from what is in Home Assistant:
+
+| Pattern | Card |
+|---|---|
+| Scripts | a grid of the chosen scripts; a script with required fields is called as an action with those fields in `data` (you fill them in) |
+| Vacuum | a grid with the vacuum and buttons for the actions it supports (`supported_features`): Start/Pause, Stop, dock, spot, locate |
+| Lights in an area | a list of the area's lights |
+| Covers | a list of the area's or the chosen covers |
+| Climate, media player, alarm | the thermostat, media or alarm card for each chosen entity |
+
+Action buttons are ordinary `service.<domain>.<action>` items with static `data`. Start and Pause share
+one place: `state_not: cleaning` and `state: cleaning` of the vacuum (as `status`) show the one that makes
+sense, for example:
+
+```yaml
+- entity: service.vacuum.start
+  name: Start
+  icon: mdi:play
+  status: vacuum.living_room
+  state_not: cleaning
+  data: {entity_id: vacuum.living_room}
+- entity: service.vacuum.pause
+  name: Pause
+  icon: mdi:pause
+  status: vacuum.living_room
+  state: cleaning
+  data: {entity_id: vacuum.living_room}
+```
+
+More items than a page shows (grid 8, US portrait 9; list 4, US portrait 6) are split into several cards
+one after another, so the arrows lead from one to the next. Names are in the language of the editor (short
+names in English and Polish, Home Assistant's names of the actions in other languages), at most 30
+characters. The wizard only adds cards to the editor: it creates nothing in Home Assistant (no scripts,
+no helpers), Undo removes the added cards, and they are kept only after **Save**.
+
 ### Preview
 
 Under the form of a card and of the screensaver. Home Assistant renders the card with the same code that
@@ -315,6 +352,12 @@ and flash it with the **Display firmware** update entity of each panel. Building
 MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HMI/FIRMWARE.md).
 
 ## Changelog
+
+### 5.2.16
+- Card editor: [card wizard](#card-wizard) in **Add card → From devices / scripts** – scripts (also with
+  required fields), a vacuum with buttons by its supported features (Start/Pause in one place), lights of
+  an area, covers, climate, media and alarm cards; split into several cards when a page is full. Only
+  ordinary configuration is added; nothing is created in Home Assistant.
 
 ### 5.2.15
 - Card editor: [template editor](#template-editor) for names, icons, colours and other template fields –

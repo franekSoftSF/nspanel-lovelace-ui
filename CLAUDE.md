@@ -7,6 +7,11 @@ Talk to the user in Polish; code, comments and commits in English.
 ## Layout (protocol: `CustomSend` / `{"CustomRecv": ...}` over MQTT, or ESPHome `use_ha_api`)
 - `custom_components/nspanel_lovelace_ui/` – the native HA integration (config flow, `panels.yaml`, import of AppDaemon `apps.yaml`).
   - `runtime.py` – HA MQTT subscribe/publish, event bus, time tracking; one worker thread per panel (`PanelWorker`).
+  - Card editor (sidebar panel): `editor.py` (websocket commands), `editor_schema.py`, `frontend/nspanel-editor.js`;
+    `preview.py` renders a card with `backend/ha_cards.py` against a `PreviewSource` (`self.ha` of cards/panel) for the
+    preview, live preview, simulation (states only in the preview) and template editor - never calls an action;
+    `card_wizard.py` makes cards as configuration only. Messages to the panel are recorded in
+    `tests_ha/test_payloads.py` (`UPDATE_SNAPSHOTS=1` rewrites; a difference needs a reason).
   - `backend/` – panel logic derived from the upstream add-on `mqtt-manager` (commit 9dac8052; the add-on, the AppDaemon
     app, ioBroker etc. were removed from this repository in 5.2.2 – use git history or upstream if needed).
     `backend/libs/home_assistant.py` is the in-process bridge replacing the add-on websocket client (same API).

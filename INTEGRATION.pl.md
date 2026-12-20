@@ -113,6 +113,43 @@ gdy plik jest błędny, żeby można go było w nim poprawić.
 - **Cofnij / ponów** (Ctrl+Z / Ctrl+Y), **wczytaj z pliku**.
 - Po angielsku i po polsku (według języka Home Assistant), motyw jasny i ciemny, układ na telefon.
 
+### Kreator kart
+
+**Dodaj kartę → Z urządzenia / skryptów** tworzy gotowe karty z tego, co jest w Home Assistant:
+
+| Wzorzec | Karta |
+|---|---|
+| Skrypty | siatka wybranych skryptów; skrypt z wymaganymi polami jest wywoływany jako akcja z tymi polami w `data` (wpisujesz je) |
+| Odkurzacz | siatka z odkurzaczem i przyciskami akcji, które obsługuje (`supported_features`): Start/Pauza, Stop, do bazy, miejscowo, zlokalizuj |
+| Światła w obszarze | lista świateł obszaru |
+| Rolety | lista rolet obszaru albo wybranych |
+| Klimatyzacja, odtwarzacz, alarm | karta termostatu, odtwarzacza albo alarmu dla każdej wybranej encji |
+
+Przyciski akcji to zwykłe elementy `service.<domena>.<akcja>` ze stałym `data`. Start i Pauza zajmują
+jedno miejsce: `state_not: cleaning` i `state: cleaning` odkurzacza (jako `status`) pokazują ten, który ma
+sens, na przykład:
+
+```yaml
+- entity: service.vacuum.start
+  name: Start
+  icon: mdi:play
+  status: vacuum.living_room
+  state_not: cleaning
+  data: {entity_id: vacuum.living_room}
+- entity: service.vacuum.pause
+  name: Pauza
+  icon: mdi:pause
+  status: vacuum.living_room
+  state: cleaning
+  data: {entity_id: vacuum.living_room}
+```
+
+Więcej elementów, niż mieści strona (siatka 8, US pionowy 9; lista 4, US pionowy 6), kreator dzieli na
+kilka kolejnych kart, więc strzałki prowadzą od jednej do następnej. Nazwy są w języku edytora (krótkie
+po angielsku i po polsku, w innych językach nazwy akcji z Home Assistant), najwyżej 30 znaków. Kreator
+tylko dodaje karty do edytora: nic nie tworzy w Home Assistant (żadnych skryptów ani pomocników), Cofnij
+usuwa dodane karty, a zapisują się dopiero po **Zapisz**.
+
 ### Podgląd
 
 Pod formularzem karty i wygaszacza. Home Assistant wylicza kartę tym samym kodem, który wysyła ją do
@@ -312,6 +349,12 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.16
+- Edytor kart: [kreator kart](#kreator-kart) w **Dodaj kartę → Z urządzenia / skryptów** – skrypty (także z
+  wymaganymi polami), odkurzacz z przyciskami według obsługiwanych funkcji (Start/Pauza w jednym
+  miejscu), światła obszaru, rolety, karty klimatyzacji, odtwarzacza i alarmu; podział na kilka kart, gdy
+  strona jest pełna. Dodaje tylko zwykłą konfigurację; nic nie tworzy w Home Assistant.
 
 ### 5.2.15
 - Edytor kart: [edytor szablonów](#edytor-szablonów) dla nazw, ikon, kolorów i innych pól z szablonem –

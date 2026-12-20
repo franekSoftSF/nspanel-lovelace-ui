@@ -30,7 +30,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.template import Template
 
-from . import editor_schema, preview
+from . import card_wizard, editor_schema, preview
 from .backend import wifi as wifi_qr
 from .config import ConfigError, _parse_lenient, read_secrets, resolve_path
 from .const import CONF_CONFIG_FILE, DOMAIN
@@ -130,7 +130,7 @@ async def async_setup_editor(hass: HomeAssistant) -> None:
     hass.data[DATA_EDITOR] = True
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(FRONTEND_DIR), cache_headers=False)])
-    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_layout, ws_preview, ws_preview_subscribe, ws_template, ws_validate, ws_save, ws_reload, ws_yaml,
+    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_layout, ws_preview, ws_preview_subscribe, ws_template, ws_wizard_options, ws_wizard, ws_validate, ws_save, ws_reload, ws_yaml,
                     ws_wifi):
         websocket_api.async_register_command(hass, command)
 
@@ -344,6 +344,28 @@ async def ws_preview_subscribe(hass: HomeAssistant, connection, msg: dict[str, A
     connection.subscriptions[msg["id"]] = live.stop
     connection.send_result(msg["id"])
     await live.refresh()
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/editor/wizard_options"})
+@websocket_api.async_response
+async def ws_wizard_options(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Card wizard: the scripts, devices and areas it can make cards for."""
+    connection.send_result(msg["id"], await card_wizard.async_options(hass))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): f"{DOMAIN}/editor/wizard", vol.Required("pattern"): vol.In(card_wizard.PATTERNS),
+    vol.Optional("entities", default=[]): [str], vol.Optional("area"): str,
+    vol.Optional("data", default={}): {str: {str: vol.Any(str, int, float, bool)}},
+    vol.Optional("title"): vol.All(str, vol.Length(max=card_wizard.MAX_NAME)),
+    vol.Optional("model", default="eu"): vol.In(["eu", "us-l", "us-p"]), vol.Optional("keys", default=[]): [str],
+    vol.Optional("language"): vol.All(str, vol.Length(max=20))})
+@websocket_api.async_response
+async def ws_wizard(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Card wizard: cards as configuration only (nothing is created in Home Assistant)."""
+    connection.send_result(msg["id"], {"cards": await card_wizard.async_build(hass, msg, msg["model"], msg["keys"])})
 
 
 @websocket_api.require_admin

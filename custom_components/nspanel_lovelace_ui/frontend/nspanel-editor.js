@@ -27,7 +27,7 @@ const UI = {
     comments: "The file contains comments. Saving from the editor removes them (the previous file is kept as .bak).",
     parseError: "The file cannot be read: {error}. Fix it in the YAML tab.",
     yamlHelp: "The whole file. Apply the YAML to check it and edit it in the forms again.",
-    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", tplOpen: "Template editor", tplMode: "Kind of value", tplValue: "Value", tplTemplate: "HA template", tplEntity: "From entity", tplTemplateHelp: "A Home Assistant template (Jinja), e.g. {{ states('sensor.example') }}. Home Assistant renders it, as for the panel.", tplAttribute: "Attribute", tplState: "State", tplDefault: "Default value", tplDefaultHelp: "When the entity has no value (unknown, unavailable, no attribute). Empty: no default.", tplResult: "Result", tplEmpty: "The field will be empty: the panel uses its default.", tplNothing: "(empty – the panel uses its default)", tplUses: "Uses:", tplTime: "The result depends on the time (refreshed each minute).", tplPlain: "Plain text, no template.", tplPlainValue: "A fixed value, no template.", tplSimulated: "With the simulated states of the preview.", simulation: "Simulation", simHelp: "States only in this preview: Home Assistant does not see them, nothing runs or changes. They are not saved to the file.", simNone: "The card uses no entity.", simAdd: "Add an entity to the simulation", simAddButton: "Add", simResetAll: "Restore all", simResults: "Template results", simError: "error – the panel uses the default", simState: "State", simChoose: "Choose a state…", simNow: "now (last used)", simCustom: "Custom value", simReset: "Restore the real state ({state})", simAttributes: "Attributes", simMissing: "does not exist in Home Assistant", simBadJson: "This is not a JSON object.", previewFailed: "The preview is not available.", previewOffline: "No connection to Home Assistant. The preview resumes by itself.", previewOverflow: "The screen shows {max}; {n} more do not fit.", noCards: "No cards yet.",
+    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", wizOpen: "From devices / scripts", wizTitle: "Card wizard", wiz_scripts: "Scripts", wiz_vacuum: "Vacuum", wiz_lights: "Lights in an area", wiz_covers: "Covers", wiz_climate: "Climate", wiz_media: "Media player", wiz_alarm: "Alarm", wizHelp_scripts: "A grid of script buttons. A script with required fields gets them in the button's data.", wizHelp_vacuum: "A grid: the vacuum and buttons for its actions (as far as it supports them). Start and Pause share one place: the one that makes sense is shown.", wizHelp_lights: "A list of the lights of an area.", wizHelp_covers: "A list of covers: of an area or chosen ones.", wizHelp_climate: "A thermostat card for each chosen entity.", wizHelp_media: "A media card for each chosen entity.", wizHelp_alarm: "An alarm card for each chosen entity.", wizNone: "No matching entities in Home Assistant.", wizField: "Field \u201c{name}\u201d", wizArea: "Area", wizPick: "Choose…", wizNote: "The wizard only adds cards to the editor: it creates nothing in Home Assistant. Too many items for one page are split into several cards with arrows. Undo removes the added cards; they are kept only after Save.", wizCreate: "Add cards", wizEmpty: "Nothing was chosen.", wizAdded: "Cards added: {n}. Save to keep them.", tplOpen: "Template editor", tplMode: "Kind of value", tplValue: "Value", tplTemplate: "HA template", tplEntity: "From entity", tplTemplateHelp: "A Home Assistant template (Jinja), e.g. {{ states('sensor.example') }}. Home Assistant renders it, as for the panel.", tplAttribute: "Attribute", tplState: "State", tplDefault: "Default value", tplDefaultHelp: "When the entity has no value (unknown, unavailable, no attribute). Empty: no default.", tplResult: "Result", tplEmpty: "The field will be empty: the panel uses its default.", tplNothing: "(empty – the panel uses its default)", tplUses: "Uses:", tplTime: "The result depends on the time (refreshed each minute).", tplPlain: "Plain text, no template.", tplPlainValue: "A fixed value, no template.", tplSimulated: "With the simulated states of the preview.", simulation: "Simulation", simHelp: "States only in this preview: Home Assistant does not see them, nothing runs or changes. They are not saved to the file.", simNone: "The card uses no entity.", simAdd: "Add an entity to the simulation", simAddButton: "Add", simResetAll: "Restore all", simResults: "Template results", simError: "error – the panel uses the default", simState: "State", simChoose: "Choose a state…", simNow: "now (last used)", simCustom: "Custom value", simReset: "Restore the real state ({state})", simAttributes: "Attributes", simMissing: "does not exist in Home Assistant", simBadJson: "This is not a JSON object.", previewFailed: "The preview is not available.", previewOffline: "No connection to Home Assistant. The preview resumes by itself.", previewOverflow: "The screen shows {max}; {n} more do not fit.", noCards: "No cards yet.",
     none: "—", value: "Value", time: "Time", addRow: "Add row",
     removeRow: "Remove", useSchedule: "Different brightness by time", item: "Entity", inherited: "inherited: {value}",
     notConfigured: "The integration is not set up yet.", loading: "Loading…", type: "Card type",
@@ -70,7 +70,7 @@ const UI = {
     comments: "Plik zawiera komentarze. Zapis z edytora je usunie (poprzedni plik zostaje jako .bak).",
     parseError: "Nie da się odczytać pliku: {error}. Popraw go w zakładce YAML.",
     yamlHelp: "Cały plik. Zastosuj YAML, żeby go sprawdzić i dalej edytować w formularzach.",
-    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", tplOpen: "Edytor szablonu", tplMode: "Rodzaj wartości", tplValue: "Wartość", tplTemplate: "Szablon HA", tplEntity: "Z encji", tplTemplateHelp: "Szablon Home Assistant (Jinja), np. {{ states('sensor.example') }}. Wynik liczy Home Assistant, tak jak dla panelu.", tplAttribute: "Atrybut", tplState: "Stan", tplDefault: "Wartość domyślna", tplDefaultHelp: "Gdy encja nie ma wartości (unknown, unavailable, brak atrybutu). Puste: bez domyślnej.", tplResult: "Wynik", tplEmpty: "Pole będzie puste: panel użyje wartości domyślnej.", tplNothing: "(pusty – panel użyje wartości domyślnej)", tplUses: "Używa:", tplTime: "Wynik zależy od czasu (odświeżany co minutę).", tplPlain: "Zwykły tekst, bez szablonu.", tplPlainValue: "Stała wartość, bez szablonu.", tplSimulated: "Z symulowanymi stanami z podglądu.", simulation: "Symulacja", simHelp: "Stany tylko w tym podglądzie: Home Assistant ich nie widzi, nic się nie uruchamia ani nie zmienia. Nie zapisują się w pliku.", simNone: "Karta nie używa żadnej encji.", simAdd: "Dodaj encję do symulacji", simAddButton: "Dodaj", simResetAll: "Przywróć wszystkie", simResults: "Wyniki szablonów", simError: "błąd – panel użyje wartości domyślnej", simState: "Stan", simChoose: "Wybierz stan…", simNow: "teraz (ostatnie użycie)", simCustom: "Własna wartość", simReset: "Przywróć prawdziwy stan ({state})", simAttributes: "Atrybuty", simMissing: "nie istnieje w Home Assistant", simBadJson: "To nie jest obiekt JSON.", previewFailed: "Nie da się pokazać podglądu.", previewOffline: "Brak połączenia z Home Assistant. Podgląd wznowi się sam.", previewOverflow: "Na ekranie mieści się {max}; nie widać jeszcze: {n}.", noCards: "Brak kart.",
+    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", wizOpen: "Z urządzenia / skryptów", wizTitle: "Kreator kart", wiz_scripts: "Skrypty", wiz_vacuum: "Odkurzacz", wiz_lights: "Światła w obszarze", wiz_covers: "Rolety", wiz_climate: "Klimatyzacja", wiz_media: "Odtwarzacz", wiz_alarm: "Alarm", wizHelp_scripts: "Siatka przycisków ze skryptami. Skrypt z wymaganymi polami dostaje je w danych przycisku.", wizHelp_vacuum: "Siatka: odkurzacz i przyciski jego akcji (według tego, co obsługuje). Start i Pauza zajmują jedno miejsce: widać ten, który ma sens.", wizHelp_lights: "Lista świateł z wybranego obszaru.", wizHelp_covers: "Lista rolet: z obszaru albo wybrane.", wizHelp_climate: "Karta termostatu dla każdej wybranej encji.", wizHelp_media: "Karta odtwarzacza dla każdej wybranej encji.", wizHelp_alarm: "Karta alarmu dla każdej wybranej encji.", wizNone: "Brak pasujących encji w Home Assistant.", wizField: "Pole „{name}”", wizArea: "Obszar", wizPick: "Wybierz…", wizNote: "Kreator tylko dodaje karty do edytora: nic nie tworzy w Home Assistant. Za dużo elementów na jedną stronę dzieli na kilka kart ze strzałkami. Cofnij usuwa dodane karty; zapisują się dopiero po „Zapisz”.", wizCreate: "Dodaj karty", wizEmpty: "Nic nie wybrano.", wizAdded: "Dodano karty: {n}. Zapisz, żeby je zachować.", tplOpen: "Edytor szablonu", tplMode: "Rodzaj wartości", tplValue: "Wartość", tplTemplate: "Szablon HA", tplEntity: "Z encji", tplTemplateHelp: "Szablon Home Assistant (Jinja), np. {{ states('sensor.example') }}. Wynik liczy Home Assistant, tak jak dla panelu.", tplAttribute: "Atrybut", tplState: "Stan", tplDefault: "Wartość domyślna", tplDefaultHelp: "Gdy encja nie ma wartości (unknown, unavailable, brak atrybutu). Puste: bez domyślnej.", tplResult: "Wynik", tplEmpty: "Pole będzie puste: panel użyje wartości domyślnej.", tplNothing: "(pusty – panel użyje wartości domyślnej)", tplUses: "Używa:", tplTime: "Wynik zależy od czasu (odświeżany co minutę).", tplPlain: "Zwykły tekst, bez szablonu.", tplPlainValue: "Stała wartość, bez szablonu.", tplSimulated: "Z symulowanymi stanami z podglądu.", simulation: "Symulacja", simHelp: "Stany tylko w tym podglądzie: Home Assistant ich nie widzi, nic się nie uruchamia ani nie zmienia. Nie zapisują się w pliku.", simNone: "Karta nie używa żadnej encji.", simAdd: "Dodaj encję do symulacji", simAddButton: "Dodaj", simResetAll: "Przywróć wszystkie", simResults: "Wyniki szablonów", simError: "błąd – panel użyje wartości domyślnej", simState: "Stan", simChoose: "Wybierz stan…", simNow: "teraz (ostatnie użycie)", simCustom: "Własna wartość", simReset: "Przywróć prawdziwy stan ({state})", simAttributes: "Atrybuty", simMissing: "nie istnieje w Home Assistant", simBadJson: "To nie jest obiekt JSON.", previewFailed: "Nie da się pokazać podglądu.", previewOffline: "Brak połączenia z Home Assistant. Podgląd wznowi się sam.", previewOverflow: "Na ekranie mieści się {max}; nie widać jeszcze: {n}.", noCards: "Brak kart.",
     none: "—", value: "Wartość", time: "Godzina", addRow: "Dodaj wiersz",
     removeRow: "Usuń", useSchedule: "Inna jasność zależnie od godziny", item: "Encja", inherited: "dziedziczone: {value}",
     notConfigured: "Integracja nie jest jeszcze skonfigurowana.", loading: "Wczytywanie…", type: "Typ karty",
@@ -1754,8 +1754,9 @@ class NSPanelCardEditor extends HTMLElement {
       case "add-card": {
         const type = await this._chooseType();
         if (!type) return;
-        this._snapshot();
         const list = el.dataset.list;
+        if (type === "wizard") { await this._cardWizard(list); return; }
+        this._snapshot();
         if (!Array.isArray(panel[list])) panel[list] = [];
         const card = { type, title: this.l(this._schema.cards[type].label) };
         if (this._schema.cards[type].items) card.entities = [];
@@ -1980,6 +1981,73 @@ class NSPanelCardEditor extends HTMLElement {
     });
   }
 
+  // Card wizard: ready cards from scripts and devices; ordinary configuration, added like any change ------
+  async _cardWizard(list) {
+    let options;
+    try { options = await this.ws("wizard_options"); } catch (err) { this._toast(err.message || String(err), "error"); return; }
+    const dialog = document.createElement("dialog");
+    dialog.className = "wizard-dialog";
+    dialog.setAttribute("aria-labelledby", "wiz-title");
+    const patterns = { scripts: "mdi:script-text-outline", vacuum: "mdi:robot-vacuum", lights: "mdi:lightbulb-group",
+      covers: "mdi:window-shutter", climate: "mdi:thermostat", media: "mdi:play-box", alarm: "mdi:shield-home" };
+    let pattern = "scripts";
+    const checks = (rows, multiple = true) => (rows.length ? rows.map((row) => `<label class="wiz-check"><input type="${multiple ? "checkbox" : "radio"}" name="wiz-entity" value="${esc(row.entity)}" ${multiple ? "" : rows[0] === row ? "checked" : ""}><span>${esc(row.name)}</span><small>${esc(row.entity)}${row.buttons ? ` · ${esc(row.buttons.join(", "))}` : ""}</small></label>`).join("") : `<p class="empty">${esc(this.t("wizNone"))}</p>`);
+    const body = () => {
+      if (pattern === "scripts") {
+        return `<div class="wiz-list">${options.scripts.length ? options.scripts.map((row) => `<div><label class="wiz-check"><input type="checkbox" name="wiz-entity" value="${esc(row.entity)}"><span>${esc(row.name)}</span><small>${esc(row.entity)}</small></label>
+          ${row.fields.map((f) => `<div class="field wiz-field"><label>${esc(this.t("wizField", { name: f.name }))}<input type="text" data-wiz-data="${esc(row.entity)}" data-key="${esc(f.key)}" value="${esc(f.default ?? "")}"></label></div>`).join("")}</div>`).join("") : `<p class="empty">${esc(this.t("wizNone"))}</p>`}</div>`;
+      }
+      if (pattern === "lights" || pattern === "covers") {
+        const key = pattern === "lights" ? "lights" : "covers";
+        const areas = options.areas.filter((a) => a[key] > 0);
+        return `<div class="field"><label for="wiz-area">${esc(this.t("wizArea"))}</label><select id="wiz-area"><option value="">${esc(this.t("wizPick"))}</option>
+          ${areas.map((a) => `<option value="${esc(a.id)}">${esc(a.name)} (${a[key]})</option>`).join("")}</select></div>
+          ${pattern === "covers" ? `<div class="wiz-list">${checks(options.covers)}</div>` : ""}`;
+      }
+      return `<div class="wiz-list">${checks(pattern === "vacuum" ? options.vacuums : options[pattern])}</div>`;
+    };
+    const draw = () => {
+      dialog.querySelector("#wiz-body").innerHTML = `<p class="help">${esc(this.t(`wizHelp_${pattern}`))}</p>${body()}`;
+    };
+    dialog.innerHTML = `<h2 id="wiz-title">${esc(this.t("wizTitle"))}</h2>
+      <div class="wiz-patterns" role="radiogroup" aria-label="${esc(this.t("wizTitle"))}">${options.patterns.map((p) => `<label class="seg"><input type="radio" name="wiz-pattern" value="${p}" ${p === pattern ? "checked" : ""}><ha-icon icon="${patterns[p]}"></ha-icon><span>${esc(this.t(`wiz_${p}`))}</span></label>`).join("")}</div>
+      <div id="wiz-body"></div><p class="note"><ha-icon icon="mdi:information-outline"></ha-icon><span>${esc(this.t("wizNote"))}</span></p>
+      <div class="actions"><button class="secondary" value="cancel">${esc(this.t("cancel"))}</button><button class="primary" value="ok">${esc(this.t("wizCreate"))}</button></div>`;
+    this.shadowRoot.appendChild(dialog);
+    dialog.addEventListener("change", (ev) => { if (ev.target.name === "wiz-pattern") { pattern = ev.target.value; draw(); } });
+    const result = await new Promise((resolve) => {
+      dialog.addEventListener("click", (ev) => {
+        const button = ev.target.closest("button[value]");
+        if (button) dialog.close(button.value);
+      });
+      dialog.addEventListener("close", () => {
+        const request = { pattern, entities: [...dialog.querySelectorAll("input[name=wiz-entity]:checked")].map((el) => el.value), data: {} };
+        const area = dialog.querySelector("#wiz-area")?.value;
+        if (area) request.area = area;
+        dialog.querySelectorAll("[data-wiz-data]").forEach((el) => {
+          if (!request.entities.includes(el.dataset.wizData)) return;
+          (request.data[el.dataset.wizData] ||= {})[el.dataset.key] = el.value;
+        });
+        resolve(dialog.returnValue === "ok" ? request : null);
+        dialog.remove();
+      });
+      draw();
+      dialog.showModal();
+    });
+    if (!result) return;
+    const panel = this._panelConf;
+    const keys = [...(panel.cards || []), ...(panel.hiddenCards || [])].map((c) => c?.key).filter(Boolean);
+    let cards;
+    try { cards = (await this.ws("wizard", { ...result, model: panel.model || "eu", keys, language: this._hass.language || "en" })).cards; } catch (err) { this._toast(err.message || String(err), "error"); return; }
+    if (!cards.length) { this._toast(this.t("wizEmpty"), "error"); return; }
+    this._snapshot();
+    if (!Array.isArray(panel[list])) panel[list] = [];
+    this._cardIndex = panel[list].length;
+    panel[list].push(...cards);
+    this._changed({ render: true });
+    this._toast(this.t("wizAdded", { n: cards.length }));
+  }
+
   _chooseType() {
     return new Promise((resolve) => {
       const dialog = document.createElement("dialog");
@@ -1987,7 +2055,8 @@ class NSPanelCardEditor extends HTMLElement {
       dialog.innerHTML = `<h2 id="type-title">${esc(this.t("chooseType"))}</h2><div class="type-grid">${this._schema.card_types.map((type) => {
         const spec = this._schema.cards[type];
         return `<button value="${type}"><ha-icon icon="${esc(spec.icon)}"></ha-icon><span>${esc(this.l(spec.label))}</span><small>${type}</small></button>`;
-      }).join("")}</div><div class="actions"><button class="secondary" value="cancel">${esc(this.t("cancel"))}</button></div>`;
+      }).join("")}</div><div class="actions"><button class="secondary wizard-open" value="wizard"><ha-icon icon="mdi:auto-fix"></ha-icon><span>${esc(this.t("wizOpen"))}</span></button>
+        <button class="secondary" value="cancel">${esc(this.t("cancel"))}</button></div>`;
       dialog.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b) dialog.close(b.value); });
       dialog.addEventListener("close", () => { resolve(dialog.returnValue && dialog.returnValue !== "cancel" ? dialog.returnValue : null); dialog.remove(); });
       this.shadowRoot.appendChild(dialog);
@@ -2237,6 +2306,17 @@ dialog.tpl-dialog { width: min(640px, calc(100vw - 32px)); max-width: none; }
 .tpl-result h3 { font-size: 14px; margin: 0 0 6px; color: var(--secondary-text-color); font-weight: 500; }
 .tpl-result p { margin: 4px 0; } .tpl-result .error { color: var(--error-color); } .tpl-result .warning { color: var(--warning-color, #ff9800); }
 .tpl-value { display: flex; align-items: center; gap: 8px; } .tpl-value code { overflow-wrap: anywhere; }
+dialog.wizard-dialog { width: min(720px, calc(100vw - 32px)); max-width: none; }
+.wiz-patterns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.wiz-patterns .seg { border: 1px solid var(--divider-color); border-radius: 8px; padding: 6px 10px; }
+.wiz-patterns .seg:has(input:checked) { border-color: var(--primary-color); color: var(--primary-color); }
+.wiz-patterns .seg { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.wiz-patterns .seg input { position: absolute; opacity: 0; pointer-events: none; }
+.wiz-patterns .seg:has(input:focus-visible) { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.wiz-list { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow: auto; }
+.wiz-check { display: flex; align-items: center; gap: 8px; cursor: pointer; } .wiz-check small { color: var(--secondary-text-color); margin-left: auto; }
+.wiz-field { margin: 4px 0 4px 28px; }
+.wizard-open { margin-right: auto; }
 .p-failed { text-align: center; color: #bbb; padding: 16px; }
 .screen.flow { display: flex; flex-direction: column; gap: 8px; padding: 0; }
 .p-title { text-align: center; font-size: 18px; margin-top: 12px; }
