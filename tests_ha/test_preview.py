@@ -525,3 +525,50 @@ async def test_template_errors_point_at_their_field(hass: HomeAssistant, mqtt_mo
         issues = (await client.receive_json())["result"]["issues"]
         assert {tuple(issue["path"]) for issue in issues} == expected
     await _unload(hass, entry)
+
+
+# --- template editor ----------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("text", "field", "expected"), [
+    ("Kitchen", "name", {"template": False, "result": "Kitchen"}),
+    ("ha:{{ states('sensor.t') }}", "name", {"result": 21.5, "entities": ["sensor.t"]}),  # parsed, as for the panel
+    ("{{ states('sensor.t') | float + 1 }}", "name", {"result": 22.5}),
+    ("ha:{{ states('sensor.none') if has_value('sensor.none') else \"No \\\"value\\\"\" }}", "name",
+     {"result": 'No "value"'}),
+    ("ha:{{ state_attr('sensor.t', 'x') if state_attr('sensor.t', 'x') is not none else \"0\" }}", "name",
+     {"result": 0}),
+    ("ha:{{ states('sensor.none') if has_value('sensor.none') else [255, 0, 0] }}", "color",
+     {"swatch": "#ff0000"}),
+    ("{{ [0, 128, 255] }}", "color", {"swatch": "#0080ff"}),
+    ("{{ 'blue-ish' }}", "color", {"problem": "template_color"}),
+    ("{{ 'mdi:lightbulb' }}", "icon", {"icon": "mdi:lightbulb"}),
+    ("{{ 'mdi:no-such-icon' }}", "icon", {"problem": "template_icon"}),
+    ("{{ states('sensor.t' }}", "name", {"error": True}),  # syntax
+    ("{{ 1 / 0 }}", "name", {"error": True}),  # rendering
+    ("{{ now().year }}", "name", {"has_time": True}),
+])
+async def test_template_editor(hass: HomeAssistant, mqtt_mock, panels_file: Path, hass_ws_client, text, field,
+                               expected) -> None:
+    entry = await _setup(hass, mqtt_mock)
+    hass.states.async_set("sensor.t", "21.5")
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": f"{DOMAIN}/editor/template", "template": text, "field": field})
+    result = (await client.receive_json())["result"]
+    for key, value in expected.items():
+        assert bool(result.get(key)) if value is True else result.get(key) == value, (key, result)
+    if "error" not in expected:
+        assert "error" not in result
+    await _unload(hass, entry)
+
+
+async def test_template_editor_uses_the_simulation(hass: HomeAssistant, mqtt_mock, panels_file: Path,
+                                                   hass_ws_client) -> None:
+    entry = await _setup(hass, mqtt_mock)
+    hass.states.async_set("vacuum.living_room", "docked")
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": f"{DOMAIN}/editor/template", "field": "name",
+                            "template": "{{ 'Pause' if is_state('vacuum.living_room', 'cleaning') else 'Start' }}",
+                            "simulation": {"vacuum.living_room": {"state": "cleaning"}}})
+    assert (await client.receive_json())["result"]["result"] == "Pause"
+    assert hass.states.get("vacuum.living_room").state == "docked"
+    await _unload(hass, entry)

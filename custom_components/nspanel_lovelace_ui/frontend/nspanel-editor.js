@@ -27,7 +27,7 @@ const UI = {
     comments: "The file contains comments. Saving from the editor removes them (the previous file is kept as .bak).",
     parseError: "The file cannot be read: {error}. Fix it in the YAML tab.",
     yamlHelp: "The whole file. Apply the YAML to check it and edit it in the forms again.",
-    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", simulation: "Simulation", simHelp: "States only in this preview: Home Assistant does not see them, nothing runs or changes. They are not saved to the file.", simNone: "The card uses no entity.", simAdd: "Add an entity to the simulation", simAddButton: "Add", simResetAll: "Restore all", simResults: "Template results", simError: "error – the panel uses the default", simState: "State", simChoose: "Choose a state…", simNow: "now (last used)", simCustom: "Custom value", simReset: "Restore the real state ({state})", simAttributes: "Attributes", simMissing: "does not exist in Home Assistant", simBadJson: "This is not a JSON object.", previewFailed: "The preview is not available.", previewOffline: "No connection to Home Assistant. The preview resumes by itself.", previewOverflow: "The screen shows {max}; {n} more do not fit.", noCards: "No cards yet.",
+    applyYaml: "Apply YAML", yamlApplied: "YAML applied.", preview: "Preview", tplOpen: "Template editor", tplMode: "Kind of value", tplValue: "Value", tplTemplate: "HA template", tplEntity: "From entity", tplTemplateHelp: "A Home Assistant template (Jinja), e.g. {{ states('sensor.example') }}. Home Assistant renders it, as for the panel.", tplAttribute: "Attribute", tplState: "State", tplDefault: "Default value", tplDefaultHelp: "When the entity has no value (unknown, unavailable, no attribute). Empty: no default.", tplResult: "Result", tplEmpty: "The field will be empty: the panel uses its default.", tplNothing: "(empty – the panel uses its default)", tplUses: "Uses:", tplTime: "The result depends on the time (refreshed each minute).", tplPlain: "Plain text, no template.", tplPlainValue: "A fixed value, no template.", tplSimulated: "With the simulated states of the preview.", simulation: "Simulation", simHelp: "States only in this preview: Home Assistant does not see them, nothing runs or changes. They are not saved to the file.", simNone: "The card uses no entity.", simAdd: "Add an entity to the simulation", simAddButton: "Add", simResetAll: "Restore all", simResults: "Template results", simError: "error – the panel uses the default", simState: "State", simChoose: "Choose a state…", simNow: "now (last used)", simCustom: "Custom value", simReset: "Restore the real state ({state})", simAttributes: "Attributes", simMissing: "does not exist in Home Assistant", simBadJson: "This is not a JSON object.", previewFailed: "The preview is not available.", previewOffline: "No connection to Home Assistant. The preview resumes by itself.", previewOverflow: "The screen shows {max}; {n} more do not fit.", noCards: "No cards yet.",
     none: "—", value: "Value", time: "Time", addRow: "Add row",
     removeRow: "Remove", useSchedule: "Different brightness by time", item: "Entity", inherited: "inherited: {value}",
     notConfigured: "The integration is not set up yet.", loading: "Loading…", type: "Card type",
@@ -70,7 +70,7 @@ const UI = {
     comments: "Plik zawiera komentarze. Zapis z edytora je usunie (poprzedni plik zostaje jako .bak).",
     parseError: "Nie da się odczytać pliku: {error}. Popraw go w zakładce YAML.",
     yamlHelp: "Cały plik. Zastosuj YAML, żeby go sprawdzić i dalej edytować w formularzach.",
-    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", simulation: "Symulacja", simHelp: "Stany tylko w tym podglądzie: Home Assistant ich nie widzi, nic się nie uruchamia ani nie zmienia. Nie zapisują się w pliku.", simNone: "Karta nie używa żadnej encji.", simAdd: "Dodaj encję do symulacji", simAddButton: "Dodaj", simResetAll: "Przywróć wszystkie", simResults: "Wyniki szablonów", simError: "błąd – panel użyje wartości domyślnej", simState: "Stan", simChoose: "Wybierz stan…", simNow: "teraz (ostatnie użycie)", simCustom: "Własna wartość", simReset: "Przywróć prawdziwy stan ({state})", simAttributes: "Atrybuty", simMissing: "nie istnieje w Home Assistant", simBadJson: "To nie jest obiekt JSON.", previewFailed: "Nie da się pokazać podglądu.", previewOffline: "Brak połączenia z Home Assistant. Podgląd wznowi się sam.", previewOverflow: "Na ekranie mieści się {max}; nie widać jeszcze: {n}.", noCards: "Brak kart.",
+    applyYaml: "Zastosuj YAML", yamlApplied: "Zastosowano YAML.", preview: "Podgląd", tplOpen: "Edytor szablonu", tplMode: "Rodzaj wartości", tplValue: "Wartość", tplTemplate: "Szablon HA", tplEntity: "Z encji", tplTemplateHelp: "Szablon Home Assistant (Jinja), np. {{ states('sensor.example') }}. Wynik liczy Home Assistant, tak jak dla panelu.", tplAttribute: "Atrybut", tplState: "Stan", tplDefault: "Wartość domyślna", tplDefaultHelp: "Gdy encja nie ma wartości (unknown, unavailable, brak atrybutu). Puste: bez domyślnej.", tplResult: "Wynik", tplEmpty: "Pole będzie puste: panel użyje wartości domyślnej.", tplNothing: "(pusty – panel użyje wartości domyślnej)", tplUses: "Używa:", tplTime: "Wynik zależy od czasu (odświeżany co minutę).", tplPlain: "Zwykły tekst, bez szablonu.", tplPlainValue: "Stała wartość, bez szablonu.", tplSimulated: "Z symulowanymi stanami z podglądu.", simulation: "Symulacja", simHelp: "Stany tylko w tym podglądzie: Home Assistant ich nie widzi, nic się nie uruchamia ani nie zmienia. Nie zapisują się w pliku.", simNone: "Karta nie używa żadnej encji.", simAdd: "Dodaj encję do symulacji", simAddButton: "Dodaj", simResetAll: "Przywróć wszystkie", simResults: "Wyniki szablonów", simError: "błąd – panel użyje wartości domyślnej", simState: "Stan", simChoose: "Wybierz stan…", simNow: "teraz (ostatnie użycie)", simCustom: "Własna wartość", simReset: "Przywróć prawdziwy stan ({state})", simAttributes: "Atrybuty", simMissing: "nie istnieje w Home Assistant", simBadJson: "To nie jest obiekt JSON.", previewFailed: "Nie da się pokazać podglądu.", previewOffline: "Brak połączenia z Home Assistant. Podgląd wznowi się sam.", previewOverflow: "Na ekranie mieści się {max}; nie widać jeszcze: {n}.", noCards: "Brak kart.",
     none: "—", value: "Wartość", time: "Godzina", addRow: "Dodaj wiersz",
     removeRow: "Usuń", useSchedule: "Inna jasność zależnie od godziny", item: "Encja", inherited: "dziedziczone: {value}",
     notConfigured: "Integracja nie jest jeszcze skonfigurowana.", loading: "Wczytywanie…", type: "Typ karty",
@@ -182,6 +182,35 @@ class PanelDrawing {
   text(id, text, color = "#ffffff") { if (text) this.raw(id, "p-text", `<span>${esc(text)}</span>`, `${this._font(id)}color:${color}`); }
   icon(id, parts, color, font = null) { this.raw(id, "p-text p-glyph", partsHtml(parts), `${this._font(id, font)}color:${color || "#ffffff"}`); }
 }
+
+/** "From an entity" in the template editor: an ordinary template, recognised again when the field is edited. */
+const entityTemplate = {
+  literal(text, kind) {
+    if (kind === "color" && /^\[\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\]$/.test(text)) return text.replace(/\s+/g, " ");
+    return JSON.stringify(text);
+  },
+  build(entity, attribute, fallback, kind) {
+    const e = JSON.stringify(entity).slice(1, -1).replace(/'/g, "\\'");
+    const read = attribute ? `state_attr('${e}', '${attribute.replace(/'/g, "\\'")}')` : `states('${e}')`;
+    if (fallback === "") return `ha:{{ ${read} }}`;
+    const test = attribute ? `${read} is not none` : `has_value('${e}')`;
+    return `ha:{{ ${read} if ${test} else ${entityTemplate.literal(fallback, kind)} }}`;
+  },
+  /** {entity, attribute, fallback} of a template made by build(), or null (then it is edited as a template). */
+  parse(text) {
+    const m = /^ha:\{\{ (?:states\('([a-z0-9_]+\.[a-z0-9_]+)'\)|state_attr\('([a-z0-9_]+\.[a-z0-9_]+)', '([^'\\]*)'\))(?: if .+? else (.+?))? \}\}$/.exec(text || "");
+    if (!m) return null;
+    const entity = m[1] || m[2];
+    const attribute = m[3] || "";
+    let fallback = "";
+    if (m[4] !== undefined) {
+      try { fallback = m[4].startsWith('"') ? JSON.parse(m[4]) : m[4]; } catch (err) { return null; }
+    }
+    if (typeof fallback !== "string") return null;
+    const again = ["color", "text"].map((kind) => entityTemplate.build(entity, attribute, fallback, kind));
+    return again.includes(text) ? { entity, attribute, fallback } : null;
+  },
+};
 
 class NSPanelCardEditor extends HTMLElement {
   constructor() {
@@ -849,8 +878,8 @@ class NSPanelCardEditor extends HTMLElement {
           <div class="entity-main">
             <span class="handle" title="${esc(this.t("drag"))}" aria-hidden="true"><ha-icon icon="mdi:drag"></ha-icon></span>
             ${this._inputHtml(this._schema.item[0], [...itemPath, "entity"], entity, context)}
-            ${this._inputHtml(this._schema.item[1], [...itemPath, "name"], item?.name, context, state?.attributes?.friendly_name || "")}
-            ${this._inputHtml(this._schema.item[2], [...itemPath, "icon"], item?.icon, context)}
+            <span class="tpl-wrap">${this._inputHtml(this._schema.item[1], [...itemPath, "name"], item?.name, context, state?.attributes?.friendly_name || "")}${this._tplButton(this._schema.item[1], [...itemPath, "name"], item?.name)}</span>
+            <span class="tpl-wrap">${this._inputHtml(this._schema.item[2], [...itemPath, "icon"], item?.icon, context)}${this._tplButton(this._schema.item[2], [...itemPath, "icon"], item?.icon)}</span>
             <span class="item-actions">
               <button class="icon small" data-action="item-up" data-index="${index}" data-items='${esc(JSON.stringify(path))}' aria-label="${esc(this.t("moveUp"))}" title="${esc(this.t("moveUp"))}" ${index === 0 ? "disabled" : ""}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
               <button class="icon small" data-action="item-down" data-index="${index}" data-items='${esc(JSON.stringify(path))}' aria-label="${esc(this.t("moveDown"))}" title="${esc(this.t("moveDown"))}" ${index === list.length - 1 ? "disabled" : ""}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
@@ -906,8 +935,18 @@ class NSPanelCardEditor extends HTMLElement {
     const label = group ? `<span class="label" id="${id}-label">${esc(this.l(field.label))}</span>`
       : `<label for="${id}">${esc(this.l(field.label))}${field.required ? ' <span class="req" aria-hidden="true">*</span>' : ""}</label>`;
     const wide = ["item", "theme", "brightness", "multiselect", "override", "mapping"].includes(field.kind) ? " wide" : "";
-    return `<div class="field${wide}">${label}${this._inputHtml(field, path, value, context, placeholder, true)}${help}
+    const opener = this._tplButton(field, path, value);
+    return `<div class="field${wide}">${opener ? `<div class="label-row">${label}${opener}</div>` : label}${this._inputHtml(field, path, value, context, placeholder, true)}${help}
         <div class="issues" data-issue-for="${esc(pathKey(path))}" data-input="${id}" id="${id}-issues"></div></div>`;
+  }
+
+  /** Button that opens the template editor for a field that takes a template (not for state maps). */
+  _tplButton(field, path, value) {
+    const editable = ["template", "icon", "color"].includes(field.kind)
+      && (value === undefined || value === null || typeof value !== "object" || (field.kind === "color" && Array.isArray(value)));
+    if (!editable) return "";
+    const label = this.l(field.label);
+    return `<button type="button" class="icon small tpl-open" data-action="tpl-open" data-tpl-path='${esc(JSON.stringify(path))}' data-tpl-kind="${field.kind}" data-tpl-label="${esc(label)}" title="${esc(this.t("tplOpen"))}" aria-label="${esc(this.t("tplOpen"))}: ${esc(label)}"><ha-icon icon="mdi:code-braces"></ha-icon></button>`;
   }
 
   _inputHtml(field, path, value, context, placeholder = "", labelled = false) {
@@ -1302,6 +1341,125 @@ class NSPanelCardEditor extends HTMLElement {
   }
 
   // Picker dialog --------------------------------------------------------------------------------
+  // Template editor: value / Home Assistant template / from an entity, with the result like the panel gets it.
+  // "From an entity" and the default value are written as ordinary templates (the YAML format stays the same).
+  _openTemplateEditor(path, kind, label, opener) {
+    const field = String(path[path.length - 1]);
+    const value = this._get(path);
+    const text = Array.isArray(value) ? `[${value.join(", ")}]` : value === undefined || value === null ? "" : String(value);
+    const parsed = entityTemplate.parse(text);
+    let mode = parsed ? "entity" : /^ha:|\{\{|\{%/.test(text) ? "template" : "value";
+    const owner = this._get([...path.slice(0, -1), "entity"]);
+    const entity0 = parsed?.entity || (typeof owner === "string" && owner.includes(".") && !/^(navigate|iText|service|delete)\./.test(owner) ? owner : "");
+    const ids = Object.keys(this._hass.states).sort();
+    const dialog = document.createElement("dialog");
+    dialog.className = "tpl-dialog";
+    dialog.setAttribute("aria-labelledby", "tpl-title");
+    const radio = (id, name, icon) => `<label class="seg"><input type="radio" name="tpl-mode" value="${id}" ${mode === id ? "checked" : ""}><ha-icon icon="${icon}"></ha-icon><span>${esc(name)}</span></label>`;
+    const valueInput = kind === "color"
+      ? `<span class="color-input"><input type="color" id="tpl-color" value="${this._toHex(value) || "#ffffff"}" aria-label="${esc(label)}"><input type="text" id="tpl-value" value="${esc(mode === "value" ? text : "")}" placeholder="[255, 255, 255]" aria-label="${esc(label)}"></span>`
+      : `<input type="text" id="tpl-value" value="${esc(mode === "value" ? text : "")}" placeholder="${kind === "icon" ? "mdi:…" : ""}" aria-label="${esc(label)}">`;
+    dialog.innerHTML = `<h2 id="tpl-title">${esc(label)}</h2>
+      <div class="segmented" role="radiogroup" aria-label="${esc(this.t("tplMode"))}">${radio("value", this.t("tplValue"), "mdi:form-textbox")}${radio("template", this.t("tplTemplate"), "mdi:code-braces")}${radio("entity", this.t("tplEntity"), "mdi:shape-outline")}</div>
+      <div class="tpl-body" data-mode="value">${valueInput}</div>
+      <div class="tpl-body" data-mode="template"><textarea id="tpl-text" rows="6" spellcheck="false" aria-label="${esc(this.t("tplTemplate"))}" placeholder="{{ states('sensor.example') }}">${esc(mode === "template" ? text : "")}</textarea>
+        <small class="help">${esc(this.t("tplTemplateHelp"))}</small></div>
+      <div class="tpl-body" data-mode="entity"><div class="grid">
+        <div class="field"><label for="tpl-entity">${esc(this.t("item"))}</label><input type="text" id="tpl-entity" list="tpl-entities" autocomplete="off" spellcheck="false" value="${esc(entity0)}">
+          <datalist id="tpl-entities">${ids.map((id) => `<option value="${esc(id)}">${esc(this._hass.states[id]?.attributes?.friendly_name || "")}</option>`).join("")}</datalist></div>
+        <div class="field"><label for="tpl-attr">${esc(this.t("tplAttribute"))}</label><select id="tpl-attr"></select></div>
+        <div class="field"><label for="tpl-default">${esc(this.t("tplDefault"))}</label><input type="text" id="tpl-default" value="${esc(parsed?.fallback ?? "")}" placeholder="${kind === "color" ? "[255, 255, 255]" : kind === "icon" ? "mdi:help" : ""}" aria-describedby="tpl-default-help">
+          <small class="help" id="tpl-default-help">${esc(this.t("tplDefaultHelp"))}</small></div></div></div>
+      <section class="tpl-result" aria-live="polite"><h3>${esc(this.t("tplResult"))}</h3><div id="tpl-out"></div></section>
+      <div class="actions"><button class="secondary" value="cancel">${esc(this.t("cancel"))}</button><button class="primary" value="ok">${esc(this.t("ok"))}</button></div>`;
+    this.shadowRoot.appendChild(dialog);
+    const $ = (sel) => dialog.querySelector(sel);
+
+    const fillAttributes = () => {
+      const state = this._hass.states[$("#tpl-entity").value.trim()];
+      const current = $("#tpl-attr").value || parsed?.attribute || "";
+      const names = Object.keys(state?.attributes || {}).sort();
+      $("#tpl-attr").innerHTML = `<option value="">${esc(this.t("tplState"))}</option>${[...new Set([...names, ...(current ? [current] : [])])].map((n) => `<option value="${esc(n)}" ${n === current ? "selected" : ""}>${esc(n)}</option>`).join("")}`;
+    };
+    const build = () => {
+      if (mode === "value") {
+        const v = $("#tpl-value").value.trim();
+        if (kind === "color" && /^\[\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\]$/.test(v)) return JSON.parse(v);
+        return v;
+      }
+      if (mode === "template") return $("#tpl-text").value.trim();
+      const id = $("#tpl-entity").value.trim();
+      return id ? entityTemplate.build(id, $("#tpl-attr").value, $("#tpl-default").value.trim(), kind) : "";
+    };
+    let timer; let request = 0;
+    const update = () => {
+      dialog.querySelectorAll(".tpl-body").forEach((el) => { el.hidden = el.dataset.mode !== mode; });
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const built = build();
+        const out = $("#tpl-out");
+        const shown = Array.isArray(built) ? `[${built.join(", ")}]` : built;
+        if (!shown) { out.innerHTML = `<p class="help">${esc(this.t("tplEmpty"))}</p>`; return; }
+        const mine = (request += 1);
+        let result;
+        try {
+          result = await this.ws("template", { template: shown, field, ...(this._sim.on ? { simulation: clone(this._sim.states) } : {}) });
+        } catch (err) { result = { error: err.message || String(err), entities: [] }; }
+        if (mine !== request || !dialog.isConnected) return;
+        out.innerHTML = this._templateResultHtml(result, kind);
+      }, 300);
+    };
+    dialog.addEventListener("input", (ev) => {
+      if (ev.target.name === "tpl-mode") mode = ev.target.value;
+      if (ev.target.id === "tpl-color") {
+        const rgb = [1, 3, 5].map((i) => parseInt(ev.target.value.slice(i, i + 2), 16));
+        $("#tpl-value").value = `[${rgb.join(", ")}]`;
+      }
+      if (ev.target.id === "tpl-entity") fillAttributes();
+      update();
+    });
+    dialog.addEventListener("change", update);
+    dialog.addEventListener("click", (ev) => {
+      const button = ev.target.closest("button[value]");
+      if (button) dialog.close(button.value);
+      else if (ev.target === dialog) dialog.close("cancel"); // click on the backdrop
+    });
+    dialog.addEventListener("close", () => {
+      const ok = dialog.returnValue === "ok";
+      const built = ok ? build() : null;
+      dialog.remove();
+      opener?.focus();
+      if (!ok) return;
+      const before = JSON.stringify(this._get(path));
+      const next = built === "" ? undefined : built;
+      if (JSON.stringify(next) === before) return;
+      this._snapshot();
+      this._set(path, next);
+      this._changed({ render: true });
+    });
+    fillAttributes();
+    dialog.showModal();
+    update();
+    ({ value: $("#tpl-value"), template: $("#tpl-text"), entity: $("#tpl-entity") })[mode]?.focus();
+  }
+
+  _templateResultHtml(result, kind) {
+    const parts = [];
+    if (result.error) parts.push(`<p class="error">${esc(this._issueText({ code: "template_error", params: { detail: result.error } }))}</p>`);
+    else {
+      const value = typeof result.result === "string" ? result.result : JSON.stringify(result.result);
+      const sample = result.swatch ? `<i class="swatch" style="background:${esc(result.swatch)}"></i>`
+        : result.icon ? `<ha-icon icon="${esc(result.icon)}"></ha-icon>` : "";
+      parts.push(`<p class="tpl-value">${sample}<code>${esc(value === "" ? this.t("tplNothing") : value)}</code></p>`);
+      if (result.problem) parts.push(`<p class="warning">${esc(this._issueText({ code: result.problem, params: { detail: value } }))}</p>`);
+    }
+    if (result.template && result.entities?.length) parts.push(`<p class="help">${esc(this.t("tplUses"))} ${result.entities.map((id) => `<code>${esc(id)}</code>`).join(" ")}</p>`);
+    if (result.has_time) parts.push(`<p class="help">${esc(this.t("tplTime"))}</p>`);
+    if (!result.template && !result.error) parts.push(`<p class="help">${esc(this.t(kind === "template" ? "tplPlain" : "tplPlainValue"))}</p>`);
+    if (this._sim.on && Object.keys(this._sim.states).length) parts.push(`<p class="note"><ha-icon icon="mdi:flask-outline"></ha-icon><span>${esc(this.t("tplSimulated"))}</span></p>`);
+    return parts.join("");
+  }
+
   async _openIconPicker(input) {
     if (!input) return;
     const opener = input.closest(".icon-input")?.querySelector(".icon-pick");
@@ -1615,6 +1773,7 @@ class NSPanelCardEditor extends HTMLElement {
         this._changed({ render: true });
         break;
       }
+      case "tpl-open": this._openTemplateEditor(JSON.parse(el.dataset.tplPath), el.dataset.tplKind, el.dataset.tplLabel, el); break;
       case "pick-icon": await this._openIconPicker(this.shadowRoot.getElementById(el.dataset.target)); break;
       case "qr-mode": {
         const card = this._get(JSON.parse(el.dataset.base));
@@ -2029,7 +2188,7 @@ fieldset.items { border: 1px solid var(--divider-color); border-radius: var(--ra
 .card-editor { container-type: inline-size; }
 @container (max-width: 640px) {
   .entity-main { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .entity-main > input, .entity-main > textarea, .entity-main > .icon-input { grid-column: 1 / -1; }
+  .entity-main > input, .entity-main > textarea, .entity-main > .icon-input, .entity-main > .tpl-wrap { grid-column: 1 / -1; }
   .entity-main > .item-actions { grid-column: 3; grid-row: 1; }
 }
 .nested { border-left: 3px solid var(--divider-color); padding-left: 12px; }
@@ -2067,6 +2226,17 @@ fieldset.items { border: 1px solid var(--divider-color); border-radius: var(--ra
 .sim-results li { display: flex; gap: 8px; align-items: center; } .sim-path { color: var(--secondary-text-color); }
 .sim-results code { overflow-wrap: anywhere; }
 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--divider-color); flex: none; }
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.label-row label { flex: 1; }
+button.tpl-open { --mdc-icon-size: 18px; color: var(--secondary-text-color); }
+.tpl-wrap { display: flex; align-items: center; gap: 2px; min-width: 0; } .tpl-wrap > :first-child { flex: 1; min-width: 0; }
+dialog.tpl-dialog { width: min(640px, calc(100vw - 32px)); max-width: none; }
+.tpl-dialog .segmented { margin-bottom: 12px; }
+.tpl-dialog textarea { width: 100%; box-sizing: border-box; }
+.tpl-result { margin-top: 12px; border-top: 1px solid var(--divider-color); padding-top: 8px; }
+.tpl-result h3 { font-size: 14px; margin: 0 0 6px; color: var(--secondary-text-color); font-weight: 500; }
+.tpl-result p { margin: 4px 0; } .tpl-result .error { color: var(--error-color); } .tpl-result .warning { color: var(--warning-color, #ff9800); }
+.tpl-value { display: flex; align-items: center; gap: 8px; } .tpl-value code { overflow-wrap: anywhere; }
 .p-failed { text-align: center; color: #bbb; padding: 16px; }
 .screen.flow { display: flex; flex-direction: column; gap: 8px; padding: 0; }
 .p-title { text-align: center; font-size: 18px; margin-top: 12px; }
@@ -2106,7 +2276,7 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top
   .toolbar button.icon { min-width: 36px; padding: 4px; }
   .toolbar button.primary, .toolbar button.secondary { min-width: 40px; justify-content: center; }
   .entity-main { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .entity-main > input, .entity-main > textarea, .entity-main > .icon-input { grid-column: 1 / -1; }
+  .entity-main > input, .entity-main > textarea, .entity-main > .icon-input, .entity-main > .tpl-wrap { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 `;

@@ -43,13 +43,14 @@ HEADER = ("# NSPanel Lovelace UI configuration - saved by the card editor of the
           "# The previous version is kept next to this file as {name}.bak\n")
 BACKUPS = 5
 DATA_EDITOR = f"{DOMAIN}_editor"
+SIMULATION = vol.Schema({str: {vol.Required("state"): vol.All(str, vol.Length(max=255)),
+                               vol.Optional("attributes"): dict}})
 PREVIEW_REQUEST = {vol.Required("config"): dict, vol.Required("panel"): str,
                    vol.Required("section"): vol.In(["cards", "hiddenCards", "screensaver"]),
                    vol.Optional("index", default=0): int,
                    # Simulation: states only for this preview ({entity_id: {"state", "attributes"}}),
                    # and entities added by hand to the list.
-                   vol.Optional("simulation"): vol.Schema({str: {vol.Required("state"): vol.All(str, vol.Length(max=255)),
-                                                                vol.Optional("attributes"): dict}}),
+                   vol.Optional("simulation"): SIMULATION,
                    vol.Optional("simulate_entities"): [str]}
 LIVE_INTERVAL = 0.5  # seconds between two models of a live preview
 
@@ -129,7 +130,7 @@ async def async_setup_editor(hass: HomeAssistant) -> None:
     hass.data[DATA_EDITOR] = True
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(FRONTEND_DIR), cache_headers=False)])
-    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_layout, ws_preview, ws_preview_subscribe, ws_validate, ws_save, ws_reload, ws_yaml,
+    for command in (ws_load, ws_schema, ws_icons, ws_default_icons, ws_layout, ws_preview, ws_preview_subscribe, ws_template, ws_validate, ws_save, ws_reload, ws_yaml,
                     ws_wifi):
         websocket_api.async_register_command(hass, command)
 
@@ -343,6 +344,15 @@ async def ws_preview_subscribe(hass: HomeAssistant, connection, msg: dict[str, A
     connection.subscriptions[msg["id"]] = live.stop
     connection.send_result(msg["id"])
     await live.refresh()
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/editor/template", vol.Required("template"): str,
+                                  vol.Optional("field", default="name"): str, vol.Optional("simulation"): SIMULATION})
+@websocket_api.async_response
+async def ws_template(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Template editor: the result of one value, like the panel would get it (admins only, as Developer tools)."""
+    connection.send_result(msg["id"], preview.check_template(hass, msg["template"], msg["field"], msg.get("simulation")))
 
 
 @websocket_api.require_admin

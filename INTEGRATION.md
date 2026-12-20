@@ -136,6 +136,24 @@ Assistant is lost the preview says so and resumes by itself.
 
 ![Card preview in the editor](images/editor/preview.png)
 
+### Template editor
+
+The **{ }** button next to a name, icon, colour or other field that takes a template opens the template
+editor with three kinds of value:
+
+- **Value** – a fixed text, icon (`mdi:…`) or colour (colour picker or `[r, g, b]`);
+- **HA template** – a Home Assistant template (Jinja). Home Assistant checks and renders it while you type,
+  like for the panel: the result (an icon for icons, a colour sample for colours), a syntax or rendering
+  error, a result the panel cannot use (no colour, an icon not in the panel font), the entities it uses
+  and whether it depends on the time;
+- **From entity** – the state or an attribute of an entity, with an optional **default value** for when it
+  has none (`unknown`, `unavailable`, no attribute).
+
+Every kind is saved as before: a value, or an ordinary template (`ha:{{ … }}`), so `panels.yaml` keeps
+its format and works without the editor. *From entity* writes for example
+`ha:{{ states('sensor.example') if has_value('sensor.example') else "none" }}` and recognises it again.
+With the [simulation](#simulation) on, results use the simulated states.
+
 ### Simulation
 
 **Simulation** above the preview shows the card with other states, without touching Home Assistant:
@@ -297,6 +315,12 @@ and flash it with the **Display firmware** update entity of each panel. Building
 MDI 7 icon fonts, publishing it and installing the package: [HMI/FIRMWARE.md](HMI/FIRMWARE.md).
 
 ## Changelog
+
+### 5.2.15
+- Card editor: [template editor](#template-editor) for names, icons, colours and other template fields –
+  value, HA template or from an entity with a default value, checked and rendered by Home Assistant while
+  you type (result, errors, used entities, icon and colour samples). Saved as ordinary values and
+  templates; the YAML format does not change.
 
 ### 5.2.14
 - Card editor: [simulation](#simulation) of states in the preview – entities of the card, of its

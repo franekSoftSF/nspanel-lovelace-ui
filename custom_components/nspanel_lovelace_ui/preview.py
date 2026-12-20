@@ -340,6 +340,31 @@ def _rgb(result: Any) -> str | None:
     return "#{:02x}{:02x}{:02x}".format(*rgb) if rgb else None
 
 
+def check_template(hass: HomeAssistant, text: str, field: str,
+                   simulation: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The template editor: result, error, used entities of one field's value (simulated states too)."""
+    from .backend.config_schema import icon_known  # noqa: PLC0415
+
+    template = template_of(text)
+    if template is None:
+        return {"template": False, "result": text, "entities": [], "has_time": False}
+    source = PreviewSource(hass, simulation)
+    result = source.get_template(template)
+    body = template.removeprefix("ha:")
+    out: dict[str, Any] = {"template": True, "result": _json_safe(result), "entities": sorted(source.entities),
+                           "has_time": source.has_time}
+    if body in source.errors:
+        out["error"] = source.errors[body]
+    elif problem := _problem(field, result):
+        out["problem"] = problem
+    if field == "color" and (rgb := _rgb(result)):
+        out["swatch"] = rgb
+    if field == "icon" and isinstance(result, str) and _ICON_TEMPLATE_NAME.fullmatch(result.strip()) \
+            and icon_known(result.strip()):
+        out["icon"] = result.strip()
+    return out
+
+
 def _problem(key: Any, result: Any) -> str | None:
     """A template that works but gives something the panel cannot use in this field."""
     from .backend.config_schema import icon_known  # noqa: PLC0415

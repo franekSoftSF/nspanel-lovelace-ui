@@ -136,6 +136,24 @@ mówi i wznawia się sam.
 
 ![Podgląd karty w edytorze](images/editor/preview.png)
 
+### Edytor szablonów
+
+Przycisk **{ }** przy nazwie, ikonie, kolorze lub innym polu, które przyjmuje szablon, otwiera edytor
+szablonu z trzema rodzajami wartości:
+
+- **Wartość** – stały tekst, ikona (`mdi:…`) albo kolor (próbnik albo `[r, g, b]`);
+- **Szablon HA** – szablon Home Assistant (Jinja). Home Assistant sprawdza go i wylicza podczas pisania,
+  tak jak dla panelu: wynik (przy ikonach ikona, przy kolorach próbka koloru), błąd składni albo
+  wyliczania, wynik, którego panel nie użyje (to nie kolor, ikony nie ma w foncie panelu), używane encje
+  i to, czy zależy od czasu;
+- **Z encji** – stan albo atrybut encji, z opcjonalną **wartością domyślną** na czas, gdy encja nie ma
+  wartości (`unknown`, `unavailable`, brak atrybutu).
+
+Każdy rodzaj zapisuje się jak dotąd: jako wartość albo zwykły szablon (`ha:{{ … }}`), więc `panels.yaml`
+ma ten sam format i działa bez edytora. *Z encji* zapisuje na przykład
+`ha:{{ states('sensor.example') if has_value('sensor.example') else "brak" }}` i rozpoznaje to ponownie.
+Przy włączonej [symulacji](#symulacja) wyniki używają symulowanych stanów.
+
 ### Symulacja
 
 **Symulacja** nad podglądem pokazuje kartę przy innych stanach, bez ruszania Home Assistant: stany są
@@ -294,6 +312,12 @@ wgrywać go encją aktualizacji **Firmware ekranu** każdego panelu. Budowa firm
 wydanie i instalacja pakietu: [HMI/FIRMWARE.pl.md](HMI/FIRMWARE.pl.md).
 
 ## Historia zmian
+
+### 5.2.15
+- Edytor kart: [edytor szablonów](#edytor-szablonów) dla nazw, ikon, kolorów i innych pól z szablonem –
+  wartość, szablon HA albo stan encji z wartością domyślną, sprawdzane i wyliczane przez Home Assistant
+  podczas pisania (wynik, błędy, używane encje, próbki ikon i kolorów). Zapisuje zwykłe wartości i
+  szablony; format YAML się nie zmienia.
 
 ### 5.2.14
 - Edytor kart: [symulacja](#symulacja) stanów w podglądzie – encje karty, jej szablonów i dodane ręcznie,
