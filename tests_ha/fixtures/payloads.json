@@ -1,0 +1,266 @@
+{
+ "eu/idle": {
+  "Rows": [
+   "entityUpd~Rows~button~navigate.id48~~65535~Unlock~Naciśnij~button~navigate.id14~~65535~Scripts~Naciśnij~light~iid.id1~~41568~Lamp~1~switch~iid.id2~~1249~Switch off~0~shutter~iid.id3~~17299~Blind~|||enable|enable|enable~number~iid.id4~~25~Level~5|0|10~input_sel~iid.id5~~17299~Mode~Home~timer~iid.id6~~17299~Tea~nieaktywny~fan~iid.id7~~1603~Air~0~text~iid.id8~~17299~Temperature~21.5°C~text~iid.404~X~6666~not found~~delete~~~~~~text~iText.Hello~~17299~Text~Hello~button~navigate.hidden~~17299~Hidden~Naciśnij~text~navigate.nowhere~~17299~page not found~"
+  ],
+  "Scripts": [
+   "entityUpd~Scripts~button~navigate.id0~~65535~Rows~Naciśnij~button~navigate.id22~~65535~Eight~Naciśnij~button~iid.id15~~1610~Evening~Uruchom~button~iid.id16~~17299~Start~Uruchom~text~iid.id17~21.5~17299~Temperature~21.5°C~text~iid.id18~ 1234¬0~17299~Energy~1234 W~switch~navigate.rows~~65222~B~1~button~iid.id20~~17299~Start~Uruchom"
+  ],
+  "Eight": [
+   "entityUpd~Eight~button~navigate.id14~~65535~Scripts~Naciśnij~button~navigate.id33~~65535~Text~Naciśnij~light~iid.id23~¬8~41568~Lamp~1~switch~iid.id24~¬2~17299~A~0~switch~iid.id25~~65222~B~1~button~iid.id26~~17299~Door~Odblokuj~button~iid.id27~~17299~Movie~Aktywuj~button~iid.id28~~17299~Restart~Naciśnij~button~iid.id29~~17299~Tv~off~text~iid.id30~~3334~Home~rozbr~text~iid.id31~~65222~Somebody~w domu~text~iid.id32~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C"
+  ],
+  "Text": [
+   "entityUpd~Text~button~navigate.id22~~65535~Eight~Naciśnij~button~navigate.id35~~65535~Guests~Naciśnij~https://example.com/off~switch~iid.id34~~17299~A~0~text~iText.qr_blank~~0~~"
+  ],
+  "Guests": [
+   "entityUpd~Guests~button~navigate.id33~~65535~Text~Naciśnij~button~navigate.id36~~65535~Power~Naciśnij~WIFI:T:WPA;S:Guest Wi-Fi;P:Example\\;123;;~text~iText.wifi_ssid~~17299~Sieć~Guest Wi-Fi~text~iText.wifi_password~~17299~Hasło~Example;123"
+  ],
+  "Power": [
+   "entityUpd~Power~button~navigate.id35~~65535~Guests~Naciśnij~button~navigate.id41~~65535~TV~Naciśnij~text~iid.id37~~17299~Energy~1234 W~0~text~iid.id38~~17299~Energy~1234 W~20~delete~~~~~~0~text~iid.id40~~17299~Temperature~21.5°C~-10"
+  ],
+  "TV": [
+   "entityUpd~TV~button~navigate.id36~~65535~Power~Naciśnij~button~navigate.id44~~65535~Room~Naciśnij~media_player.tv~Film~~~~40~~1374~~media_pl~iid.id42~~17299~Tv~off~switch~iid.id43~~17299~A~0"
+  ],
+  "cardThermo": [
+   "entityUpd~Room~button~navigate.id41~~65535~TV~Naciśnij~button~navigate.id46~~65535~Alarm~Naciśnij~iid.id45~20.5 °C~210~grzanie~70~300~5~~~~~~~~~~35921~0~off~~~~~~64512~1~heat~~~~~~11487~0~cool~~~~~Obecnie~Stan~Tryb\r\npracy~~~0"
+  ],
+  "Alarm": [
+   "entityUpd~Alarm~button~navigate.id44~~65535~Room~Naciśnij~button~navigate.id48~~65535~Unlock~Naciśnij~alarm_control_panel.home~Uzbrój (w domu)~arm_home~Uzbrój (poza domem)~arm_away~Uzbrój (noc)~arm_night~~~~3334~disable~disable~"
+  ],
+  "Unlock": [
+   "entityUpd~Unlock~button~navigate.id46~~65535~Alarm~Naciśnij~button~navigate.id0~~65535~Rows~Naciśnij~navigate.hidden~Odblokuj~cardUnlock-unlock~~~~~~~~63488~enable~disable~"
+  ],
+  "Hidden": [
+   "entityUpd~Hidden~button~navigate.UP~~1600~~~delete~~~~~~text~iid.id50~~17299~Door~zamknięte~text~iid.id51~~65222~Sun~powyżej horyzontu"
+  ],
+  "Nav": [
+   "entityUpd~Nav~light~iid.id56~~41568~Lamp~1~button~navigate.rows~~17299~Rows~Naciśnij~text~iid.id53~~17299~Note~Note~text~iid.id54~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C~button~iid.id55~~17299~Tv~off"
+  ],
+  "screensaver": [
+   "weatherUpdate~text~iid.id59~~65223~Home~5°C~text~iid.id60~~61375~pt.~1°C~text~iid.id61~~54970~2:00~52%~text~iid.id62~~3651~In~21.5°C~text~iid.id63~~17299~Energy~1234 W~switch~iid.id64~~17299~A~0",
+   "color~0~52825~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535",
+   "weatherPics~~~~~",
+   "statusUpdate~~2016~~41568~3~4"
+  ]
+ },
+ "eu/active": {
+  "Rows": [
+   "entityUpd~Rows~button~navigate.id48~~65535~Unlock~Naciśnij~button~navigate.id14~~65535~Scripts~Naciśnij~light~iid.id1~~41568~Lamp~1~switch~iid.id2~~1249~Switch on~1~shutter~iid.id3~~17299~Blind~|||enable|enable|enable~number~iid.id4~~25~Level~5|0|10~input_sel~iid.id5~~17299~Mode~Home~timer~iid.id6~~65222~Tea~aktywny~fan~iid.id7~~1603~Air~1~text~iid.id8~~17299~Temperature~21.5°C~text~iid.404~X~6666~not found~~delete~~~~~~text~iText.Hello~~17299~Text~Hello~button~navigate.hidden~~17299~Hidden~Naciśnij~text~navigate.nowhere~~17299~page not found~"
+  ],
+  "Scripts": [
+   "entityUpd~Scripts~button~navigate.id0~~65535~Rows~Naciśnij~button~navigate.id22~~65535~Eight~Naciśnij~button~iid.id15~~64928~Running~Uruchom~button~iid.id16~~17299~Pause~Uruchom~text~iid.id17~21.5~17299~Temperature~21.5°C~text~iid.id18~ 1234¬0~17299~Energy~1234 W~switch~navigate.rows~~65222~B~1~button~iid.id21~~17299~Pause~Uruchom"
+  ],
+  "Eight": [
+   "entityUpd~Eight~button~navigate.id14~~65535~Scripts~Naciśnij~button~navigate.id33~~65535~Text~Naciśnij~light~iid.id23~¬8~41568~Lamp~1~switch~iid.id24~¬2~65222~A~1~switch~iid.id25~~65222~B~1~button~iid.id26~~17299~Door~Odblokuj~button~iid.id27~~17299~Movie~Aktywuj~button~iid.id28~~17299~Restart~Naciśnij~button~iid.id29~~17299~Tv~playing~text~iid.id30~~55907~Home~uzbr~text~iid.id31~~65222~Somebody~w domu~text~iid.id32~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C"
+  ],
+  "Text": [
+   "entityUpd~Text~button~navigate.id22~~65535~Eight~Naciśnij~button~navigate.id35~~65535~Guests~Naciśnij~https://example.com/on~switch~iid.id34~~65222~A~1~text~iText.qr_blank~~0~~"
+  ],
+  "Guests": [
+   "entityUpd~Guests~button~navigate.id33~~65535~Text~Naciśnij~button~navigate.id36~~65535~Power~Naciśnij~WIFI:T:WPA;S:Guest Wi-Fi;P:Example\\;123;;~text~iText.wifi_ssid~~17299~Sieć~Guest Wi-Fi~text~iText.wifi_password~~17299~Hasło~Example;123"
+  ],
+  "Power": [
+   "entityUpd~Power~button~navigate.id35~~65535~Guests~Naciśnij~button~navigate.id41~~65535~TV~Naciśnij~text~iid.id37~~17299~Energy~1234 W~0~text~iid.id38~~17299~Energy~1234 W~20~delete~~~~~~0~text~iid.id40~~17299~Temperature~21.5°C~-10"
+  ],
+  "TV": [
+   "entityUpd~TV~button~navigate.id36~~65535~Power~Naciśnij~button~navigate.id44~~65535~Room~Naciśnij~media_player.tv~Film~~~~40~~64704~~media_pl~iid.id42~~17299~Tv~playing~switch~iid.id43~~65222~A~1"
+  ],
+  "cardThermo": [
+   "entityUpd~Room~button~navigate.id41~~65535~TV~Naciśnij~button~navigate.id46~~65535~Alarm~Naciśnij~iid.id45~20.5 °C~210~grzanie~70~300~5~~~~~~~~~~35921~0~off~~~~~~64512~1~heat~~~~~~11487~0~cool~~~~~Obecnie~Stan~Tryb\r\npracy~~~0"
+  ],
+  "Alarm": [
+   "entityUpd~Alarm~button~navigate.id44~~65535~Room~Naciśnij~button~navigate.id48~~65535~Unlock~Naciśnij~alarm_control_panel.home~Rozbrój~disarm~~~~~~~~55907~enable~disable~"
+  ],
+  "Unlock": [
+   "entityUpd~Unlock~button~navigate.id46~~65535~Alarm~Naciśnij~button~navigate.id0~~65535~Rows~Naciśnij~navigate.hidden~Odblokuj~cardUnlock-unlock~~~~~~~~63488~enable~disable~"
+  ],
+  "Hidden": [
+   "entityUpd~Hidden~button~navigate.UP~~1600~~~delete~~~~~~text~iid.id50~~65222~Door~otwarte~text~iid.id51~~65222~Sun~powyżej horyzontu"
+  ],
+  "Nav": [
+   "entityUpd~Nav~light~iid.id56~~41568~Lamp~1~button~navigate.rows~~17299~Rows~Naciśnij~text~iid.id53~~17299~Note~Note~text~iid.id54~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C~button~iid.id55~~17299~Tv~playing"
+  ],
+  "screensaver": [
+   "weatherUpdate~text~iid.id59~~13727~Home~5°C~text~iid.id60~~61375~pt.~1°C~text~iid.id61~~54970~2:00~52%~text~iid.id62~~3651~In~21.5°C~switch~iid.id64~~65222~A~1",
+   "color~0~52825~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535",
+   "weatherPics~~~~~",
+   "statusUpdate~~63488~~41568~3~4"
+  ]
+ },
+ "us-l/idle": {
+  "Rows": [
+   "entityUpd~Rows~button~navigate.id48~~65535~Unlock~Naciśnij~button~navigate.id14~~65535~Scripts~Naciśnij~light~iid.id1~~41568~Lamp~1~switch~iid.id2~~1249~Switch off~0~shutter~iid.id3~~17299~Blind~|||enable|enable|enable~number~iid.id4~~25~Level~5|0|10~input_sel~iid.id5~~17299~Mode~Home~timer~iid.id6~~17299~Tea~nieaktywny~fan~iid.id7~~1603~Air~0~text~iid.id8~~17299~Temperature~21.5°C~text~iid.404~X~6666~not found~~delete~~~~~~text~iText.Hello~~17299~Text~Hello~button~navigate.hidden~~17299~Hidden~Naciśnij~text~navigate.nowhere~~17299~page not found~"
+  ],
+  "Scripts": [
+   "entityUpd~Scripts~button~navigate.id0~~65535~Rows~Naciśnij~button~navigate.id22~~65535~Eight~Naciśnij~button~iid.id15~~1610~Evening~Uruchom~button~iid.id16~~17299~Start~Uruchom~text~iid.id17~21.5~17299~Temperature~21.5°C~text~iid.id18~ 1234¬0~17299~Energy~1234 W~switch~navigate.rows~~65222~B~1~button~iid.id20~~17299~Start~Uruchom"
+  ],
+  "Eight": [
+   "entityUpd~Eight~button~navigate.id14~~65535~Scripts~Naciśnij~button~navigate.id33~~65535~Text~Naciśnij~light~iid.id23~¬8~41568~Lamp~1~switch~iid.id24~¬2~17299~A~0~switch~iid.id25~~65222~B~1~button~iid.id26~~17299~Door~Odblokuj~button~iid.id27~~17299~Movie~Aktywuj~button~iid.id28~~17299~Restart~Naciśnij~button~iid.id29~~17299~Tv~off~text~iid.id30~~3334~Home~rozbr~text~iid.id31~~65222~Somebody~w domu~text~iid.id32~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C"
+  ],
+  "Text": [
+   "entityUpd~Text~button~navigate.id22~~65535~Eight~Naciśnij~button~navigate.id35~~65535~Guests~Naciśnij~https://example.com/off~switch~iid.id34~~17299~A~0~text~iText.qr_blank~~0~~"
+  ],
+  "Guests": [
+   "entityUpd~Guests~button~navigate.id33~~65535~Text~Naciśnij~button~navigate.id36~~65535~Power~Naciśnij~WIFI:T:WPA;S:Guest Wi-Fi;P:Example\\;123;;~text~iText.wifi_ssid~~17299~Sieć~Guest Wi-Fi~text~iText.wifi_password~~17299~Hasło~Example;123"
+  ],
+  "Power": [
+   "entityUpd~Power~button~navigate.id35~~65535~Guests~Naciśnij~button~navigate.id41~~65535~TV~Naciśnij~text~iid.id37~~17299~Energy~1234 W~0~text~iid.id38~~17299~Energy~1234 W~20~delete~~~~~~0~text~iid.id40~~17299~Temperature~21.5°C~-10"
+  ],
+  "TV": [
+   "entityUpd~TV~button~navigate.id36~~65535~Power~Naciśnij~button~navigate.id44~~65535~Room~Naciśnij~media_player.tv~Film~~~~40~~1374~~media_pl~iid.id42~~17299~Tv~off~switch~iid.id43~~17299~A~0"
+  ],
+  "cardThermo": [
+   "entityUpd~Room~button~navigate.id41~~65535~TV~Naciśnij~button~navigate.id46~~65535~Alarm~Naciśnij~iid.id45~20.5 °C~210~grzanie~70~300~5~~~~~~~~~~35921~0~off~~~~~~64512~1~heat~~~~~~11487~0~cool~~~~~Obecnie~Stan~Tryb\r\npracy~~~0"
+  ],
+  "Alarm": [
+   "entityUpd~Alarm~button~navigate.id44~~65535~Room~Naciśnij~button~navigate.id48~~65535~Unlock~Naciśnij~alarm_control_panel.home~Uzbrój (w domu)~arm_home~Uzbrój (poza domem)~arm_away~Uzbrój (noc)~arm_night~~~~3334~disable~disable~"
+  ],
+  "Unlock": [
+   "entityUpd~Unlock~button~navigate.id46~~65535~Alarm~Naciśnij~button~navigate.id0~~65535~Rows~Naciśnij~navigate.hidden~Odblokuj~cardUnlock-unlock~~~~~~~~63488~enable~disable~"
+  ],
+  "Hidden": [
+   "entityUpd~Hidden~button~navigate.UP~~1600~~~delete~~~~~~text~iid.id50~~17299~Door~zamknięte~text~iid.id51~~65222~Sun~powyżej horyzontu"
+  ],
+  "Nav": [
+   "entityUpd~Nav~light~iid.id56~~41568~Lamp~1~button~navigate.rows~~17299~Rows~Naciśnij~text~iid.id53~~17299~Note~Note~text~iid.id54~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C~button~iid.id55~~17299~Tv~off"
+  ],
+  "screensaver": [
+   "weatherUpdate~text~iid.id59~~65223~Home~5°C~text~iid.id60~~61375~pt.~1°C~text~iid.id61~~54970~2:00~52%~text~iid.id62~~3651~In~21.5°C~text~iid.id63~~17299~Energy~1234 W~switch~iid.id64~~17299~A~0",
+   "color~0~52825~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535",
+   "weatherPics~~~~~",
+   "statusUpdate~~2016~~41568~3~4"
+  ]
+ },
+ "us-l/active": {
+  "Rows": [
+   "entityUpd~Rows~button~navigate.id48~~65535~Unlock~Naciśnij~button~navigate.id14~~65535~Scripts~Naciśnij~light~iid.id1~~41568~Lamp~1~switch~iid.id2~~1249~Switch on~1~shutter~iid.id3~~17299~Blind~|||enable|enable|enable~number~iid.id4~~25~Level~5|0|10~input_sel~iid.id5~~17299~Mode~Home~timer~iid.id6~~65222~Tea~aktywny~fan~iid.id7~~1603~Air~1~text~iid.id8~~17299~Temperature~21.5°C~text~iid.404~X~6666~not found~~delete~~~~~~text~iText.Hello~~17299~Text~Hello~button~navigate.hidden~~17299~Hidden~Naciśnij~text~navigate.nowhere~~17299~page not found~"
+  ],
+  "Scripts": [
+   "entityUpd~Scripts~button~navigate.id0~~65535~Rows~Naciśnij~button~navigate.id22~~65535~Eight~Naciśnij~button~iid.id15~~64928~Running~Uruchom~button~iid.id16~~17299~Pause~Uruchom~text~iid.id17~21.5~17299~Temperature~21.5°C~text~iid.id18~ 1234¬0~17299~Energy~1234 W~switch~navigate.rows~~65222~B~1~button~iid.id21~~17299~Pause~Uruchom"
+  ],
+  "Eight": [
+   "entityUpd~Eight~button~navigate.id14~~65535~Scripts~Naciśnij~button~navigate.id33~~65535~Text~Naciśnij~light~iid.id23~¬8~41568~Lamp~1~switch~iid.id24~¬2~65222~A~1~switch~iid.id25~~65222~B~1~button~iid.id26~~17299~Door~Odblokuj~button~iid.id27~~17299~Movie~Aktywuj~button~iid.id28~~17299~Restart~Naciśnij~button~iid.id29~~17299~Tv~playing~text~iid.id30~~55907~Home~uzbr~text~iid.id31~~65222~Somebody~w domu~text~iid.id32~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C"
+  ],
+  "Text": [
+   "entityUpd~Text~button~navigate.id22~~65535~Eight~Naciśnij~button~navigate.id35~~65535~Guests~Naciśnij~https://example.com/on~switch~iid.id34~~65222~A~1~text~iText.qr_blank~~0~~"
+  ],
+  "Guests": [
+   "entityUpd~Guests~button~navigate.id33~~65535~Text~Naciśnij~button~navigate.id36~~65535~Power~Naciśnij~WIFI:T:WPA;S:Guest Wi-Fi;P:Example\\;123;;~text~iText.wifi_ssid~~17299~Sieć~Guest Wi-Fi~text~iText.wifi_password~~17299~Hasło~Example;123"
+  ],
+  "Power": [
+   "entityUpd~Power~button~navigate.id35~~65535~Guests~Naciśnij~button~navigate.id41~~65535~TV~Naciśnij~text~iid.id37~~17299~Energy~1234 W~0~text~iid.id38~~17299~Energy~1234 W~20~delete~~~~~~0~text~iid.id40~~17299~Temperature~21.5°C~-10"
+  ],
+  "TV": [
+   "entityUpd~TV~button~navigate.id36~~65535~Power~Naciśnij~button~navigate.id44~~65535~Room~Naciśnij~media_player.tv~Film~~~~40~~64704~~media_pl~iid.id42~~17299~Tv~playing~switch~iid.id43~~65222~A~1"
+  ],
+  "cardThermo": [
+   "entityUpd~Room~button~navigate.id41~~65535~TV~Naciśnij~button~navigate.id46~~65535~Alarm~Naciśnij~iid.id45~20.5 °C~210~grzanie~70~300~5~~~~~~~~~~35921~0~off~~~~~~64512~1~heat~~~~~~11487~0~cool~~~~~Obecnie~Stan~Tryb\r\npracy~~~0"
+  ],
+  "Alarm": [
+   "entityUpd~Alarm~button~navigate.id44~~65535~Room~Naciśnij~button~navigate.id48~~65535~Unlock~Naciśnij~alarm_control_panel.home~Rozbrój~disarm~~~~~~~~55907~enable~disable~"
+  ],
+  "Unlock": [
+   "entityUpd~Unlock~button~navigate.id46~~65535~Alarm~Naciśnij~button~navigate.id0~~65535~Rows~Naciśnij~navigate.hidden~Odblokuj~cardUnlock-unlock~~~~~~~~63488~enable~disable~"
+  ],
+  "Hidden": [
+   "entityUpd~Hidden~button~navigate.UP~~1600~~~delete~~~~~~text~iid.id50~~65222~Door~otwarte~text~iid.id51~~65222~Sun~powyżej horyzontu"
+  ],
+  "Nav": [
+   "entityUpd~Nav~light~iid.id56~~41568~Lamp~1~button~navigate.rows~~17299~Rows~Naciśnij~text~iid.id53~~17299~Note~Note~text~iid.id54~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C~button~iid.id55~~17299~Tv~playing"
+  ],
+  "screensaver": [
+   "weatherUpdate~text~iid.id59~~13727~Home~5°C~text~iid.id60~~61375~pt.~1°C~text~iid.id61~~54970~2:00~52%~text~iid.id62~~3651~In~21.5°C~switch~iid.id64~~65222~A~1",
+   "color~0~52825~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535",
+   "weatherPics~~~~~",
+   "statusUpdate~~63488~~41568~3~4"
+  ]
+ },
+ "us-p/idle": {
+  "Rows": [
+   "entityUpd~Rows~button~navigate.id48~~65535~Unlock~Naciśnij~button~navigate.id14~~65535~Scripts~Naciśnij~light~iid.id1~~41568~Lamp~1~switch~iid.id2~~1249~Switch off~0~shutter~iid.id3~~17299~Blind~|||enable|enable|enable~number~iid.id4~~25~Level~5|0|10~input_sel~iid.id5~~17299~Mode~Home~timer~iid.id6~~17299~Tea~nieaktywny~fan~iid.id7~~1603~Air~0~text~iid.id8~~17299~Temperature~21.5°C~text~iid.404~X~6666~not found~~delete~~~~~~text~iText.Hello~~17299~Text~Hello~button~navigate.hidden~~17299~Hidden~Naciśnij~text~navigate.nowhere~~17299~page not found~"
+  ],
+  "Scripts": [
+   "entityUpd~Scripts~button~navigate.id0~~65535~Rows~Naciśnij~button~navigate.id22~~65535~Eight~Naciśnij~button~iid.id15~~1610~Evening~Uruchom~button~iid.id16~~17299~Start~Uruchom~text~iid.id17~21.5~17299~Temperature~21.5°C~text~iid.id18~ 1234¬0~17299~Energy~1234 W~switch~navigate.rows~~65222~B~1~button~iid.id20~~17299~Start~Uruchom"
+  ],
+  "Eight": [
+   "entityUpd~Eight~button~navigate.id14~~65535~Scripts~Naciśnij~button~navigate.id33~~65535~Text~Naciśnij~light~iid.id23~¬7~41568~Lamp~1~switch~iid.id24~¬2~17299~A~0~switch~iid.id25~~65222~B~1~button~iid.id26~~17299~Door~Odblokuj~button~iid.id27~~17299~Movie~Aktywuj~button~iid.id28~~17299~Restart~Naciśnij~button~iid.id29~~17299~Tv~off~text~iid.id30~~3334~Home~rozbr~text~iid.id31~~65222~Somebody~w domu~text~iid.id32~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C"
+  ],
+  "Text": [
+   "entityUpd~Text~button~navigate.id22~~65535~Eight~Naciśnij~button~navigate.id35~~65535~Guests~Naciśnij~https://example.com/off~switch~iid.id34~~17299~A~0~text~iText.qr_blank~~0~~"
+  ],
+  "Guests": [
+   "entityUpd~Guests~button~navigate.id33~~65535~Text~Naciśnij~button~navigate.id36~~65535~Power~Naciśnij~WIFI:T:WPA;S:Guest Wi-Fi;P:Example\\;123;;~text~iText.wifi_ssid~~17299~Sieć~Guest Wi-Fi~text~iText.wifi_password~~17299~Hasło~Example;123"
+  ],
+  "Power": [
+   "entityUpd~Power~button~navigate.id35~~65535~Guests~Naciśnij~button~navigate.id41~~65535~TV~Naciśnij~text~iid.id37~~17299~Energy~1234 W~0~text~iid.id38~~17299~Energy~1234 W~20~delete~~~~~~0~text~iid.id40~~17299~Temperature~21.5°C~-10"
+  ],
+  "TV": [
+   "entityUpd~TV~button~navigate.id36~~65535~Power~Naciśnij~button~navigate.id44~~65535~Room~Naciśnij~media_player.tv~Film~~~~40~~1374~~media_pl~iid.id42~~17299~Tv~off~switch~iid.id43~~17299~A~0"
+  ],
+  "cardThermo": [
+   "entityUpd~Room~button~navigate.id41~~65535~TV~Naciśnij~button~navigate.id46~~65535~Alarm~Naciśnij~iid.id45~20.5 °C~210~grzanie~70~300~5~~35921~0~off~~64512~1~heat~~11487~0~cool~~~~~~~~~~~~~~~~~~~~~Obecnie~Stan~Tryb\r\npracy~~~0"
+  ],
+  "Alarm": [
+   "entityUpd~Alarm~button~navigate.id44~~65535~Room~Naciśnij~button~navigate.id48~~65535~Unlock~Naciśnij~alarm_control_panel.home~Uzbrój (w domu)~arm_home~Uzbrój (poza domem)~arm_away~Uzbrój (noc)~arm_night~~~~3334~disable~disable~"
+  ],
+  "Unlock": [
+   "entityUpd~Unlock~button~navigate.id46~~65535~Alarm~Naciśnij~button~navigate.id0~~65535~Rows~Naciśnij~navigate.hidden~Odblokuj~cardUnlock-unlock~~~~~~~~63488~enable~disable~"
+  ],
+  "Hidden": [
+   "entityUpd~Hidden~button~navigate.UP~~1600~~~delete~~~~~~text~iid.id50~~17299~Door~zamknięte~text~iid.id51~~65222~Sun~powyżej horyzontu"
+  ],
+  "Nav": [
+   "entityUpd~Nav~light~iid.id56~~41568~Lamp~1~button~navigate.rows~~17299~Rows~Naciśnij~text~iid.id53~~17299~Note~Note~text~iid.id54~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C~button~iid.id55~~17299~Tv~off"
+  ],
+  "screensaver": [
+   "weatherUpdate~text~iid.id59~~65223~Home~5°C~text~iid.id60~~61375~pt.~1°C~text~iid.id61~~54970~2:00~52%~text~iid.id62~~3651~In~21.5°C~text~iid.id63~~17299~Energy~1234 W~switch~iid.id64~~17299~A~0",
+   "color~0~52825~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535",
+   "weatherPics~~~~~",
+   "statusUpdate~~2016~~41568~3~4"
+  ]
+ },
+ "us-p/active": {
+  "Rows": [
+   "entityUpd~Rows~button~navigate.id48~~65535~Unlock~Naciśnij~button~navigate.id14~~65535~Scripts~Naciśnij~light~iid.id1~~41568~Lamp~1~switch~iid.id2~~1249~Switch on~1~shutter~iid.id3~~17299~Blind~|||enable|enable|enable~number~iid.id4~~25~Level~5|0|10~input_sel~iid.id5~~17299~Mode~Home~timer~iid.id6~~65222~Tea~aktywny~fan~iid.id7~~1603~Air~1~text~iid.id8~~17299~Temperature~21.5°C~text~iid.404~X~6666~not found~~delete~~~~~~text~iText.Hello~~17299~Text~Hello~button~navigate.hidden~~17299~Hidden~Naciśnij~text~navigate.nowhere~~17299~page not found~"
+  ],
+  "Scripts": [
+   "entityUpd~Scripts~button~navigate.id0~~65535~Rows~Naciśnij~button~navigate.id22~~65535~Eight~Naciśnij~button~iid.id15~~64928~Running~Uruchom~button~iid.id16~~17299~Pause~Uruchom~text~iid.id17~21.5~17299~Temperature~21.5°C~text~iid.id18~ 1234¬0~17299~Energy~1234 W~switch~navigate.rows~~65222~B~1~button~iid.id21~~17299~Pause~Uruchom"
+  ],
+  "Eight": [
+   "entityUpd~Eight~button~navigate.id14~~65535~Scripts~Naciśnij~button~navigate.id33~~65535~Text~Naciśnij~light~iid.id23~¬7~41568~Lamp~1~switch~iid.id24~¬2~65222~A~1~switch~iid.id25~~65222~B~1~button~iid.id26~~17299~Door~Odblokuj~button~iid.id27~~17299~Movie~Aktywuj~button~iid.id28~~17299~Restart~Naciśnij~button~iid.id29~~17299~Tv~playing~text~iid.id30~~55907~Home~uzbr~text~iid.id31~~65222~Somebody~w domu~text~iid.id32~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C"
+  ],
+  "Text": [
+   "entityUpd~Text~button~navigate.id22~~65535~Eight~Naciśnij~button~navigate.id35~~65535~Guests~Naciśnij~https://example.com/on~switch~iid.id34~~65222~A~1~text~iText.qr_blank~~0~~"
+  ],
+  "Guests": [
+   "entityUpd~Guests~button~navigate.id33~~65535~Text~Naciśnij~button~navigate.id36~~65535~Power~Naciśnij~WIFI:T:WPA;S:Guest Wi-Fi;P:Example\\;123;;~text~iText.wifi_ssid~~17299~Sieć~Guest Wi-Fi~text~iText.wifi_password~~17299~Hasło~Example;123"
+  ],
+  "Power": [
+   "entityUpd~Power~button~navigate.id35~~65535~Guests~Naciśnij~button~navigate.id41~~65535~TV~Naciśnij~text~iid.id37~~17299~Energy~1234 W~0~text~iid.id38~~17299~Energy~1234 W~20~delete~~~~~~0~text~iid.id40~~17299~Temperature~21.5°C~-10"
+  ],
+  "TV": [
+   "entityUpd~TV~button~navigate.id36~~65535~Power~Naciśnij~button~navigate.id44~~65535~Room~Naciśnij~media_player.tv~Film~~~~40~~64704~~media_pl~iid.id42~~17299~Tv~playing~switch~iid.id43~~65222~A~1"
+  ],
+  "cardThermo": [
+   "entityUpd~Room~button~navigate.id41~~65535~TV~Naciśnij~button~navigate.id46~~65535~Alarm~Naciśnij~iid.id45~20.5 °C~210~grzanie~70~300~5~~35921~0~off~~64512~1~heat~~11487~0~cool~~~~~~~~~~~~~~~~~~~~~Obecnie~Stan~Tryb\r\npracy~~~0"
+  ],
+  "Alarm": [
+   "entityUpd~Alarm~button~navigate.id44~~65535~Room~Naciśnij~button~navigate.id48~~65535~Unlock~Naciśnij~alarm_control_panel.home~Rozbrój~disarm~~~~~~~~55907~enable~disable~"
+  ],
+  "Unlock": [
+   "entityUpd~Unlock~button~navigate.id46~~65535~Alarm~Naciśnij~button~navigate.id0~~65535~Rows~Naciśnij~navigate.hidden~Odblokuj~cardUnlock-unlock~~~~~~~~63488~enable~disable~"
+  ],
+  "Hidden": [
+   "entityUpd~Hidden~button~navigate.UP~~1600~~~delete~~~~~~text~iid.id50~~65222~Door~otwarte~text~iid.id51~~65222~Sun~powyżej horyzontu"
+  ],
+  "Nav": [
+   "entityUpd~Nav~light~iid.id56~~41568~Lamp~1~button~navigate.rows~~17299~Rows~Naciśnij~text~iid.id53~~17299~Note~Note~text~iid.id54~~64512~Room~grzanie 21°C\r\nObecnie: 20.5°C~button~iid.id55~~17299~Tv~playing"
+  ],
+  "screensaver": [
+   "weatherUpdate~text~iid.id59~~13727~Home~5°C~text~iid.id60~~61375~pt.~1°C~text~iid.id61~~54970~2:00~52%~text~iid.id62~~3651~In~21.5°C~switch~iid.id64~~65222~A~1",
+   "color~0~52825~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535~65535",
+   "weatherPics~~~~~",
+   "statusUpdate~~63488~~41568~3~4"
+  ]
+ }
+}
